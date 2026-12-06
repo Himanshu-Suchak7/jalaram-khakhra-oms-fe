@@ -290,7 +290,9 @@
     "home.totalOrders::orders": "ઓર્ડર",
     "home.salesChart::Sales, last 6 months": "વેચાણ, છેલ્લા 6 મહિના",
     "home.salesChart::Sales, last 12 months": "વેચાણ, છેલ્લા 12 મહિના",
-    "home.noSales::No sales in this time": "આ વખતે વેચાણ નથી"
+    "home.noSales::No sales in this time": "આ વખતે વેચાણ નથી",
+    "order.attachHint::Bill PDF saved to the phone. In WhatsApp tap 📎 and choose the PDF to attach it.": "બિલ પીડીએફ ફોનમાં સેવ થઈ ગયું છે. વ્હોટ્સએપમાં 📎 પર ટેપ કરો અને જોડવા પીડીએફ પસંદ કરો.",
+    "order.tapAgain::Bill is ready. Tap Send again.": "બિલ તૈયાર છે. ફરીથી સેન્ડ પર ટેપ કરો."
   },
   "hi": {
     "nav.home::Home": "होम",
@@ -582,6 +584,8 @@
     "home.statusChart::Orders by status": "स्टेटस के हिसाब से ऑर्डर",
     "home.totalOrders::orders": "ऑर्डर",
     "home.salesChart::Sales, last 6 months": "पिछले 6 महीने की कमाई",
-    "home.noSales::No sales in this time": "इस समय कोई sale नहीं"
+    "home.noSales::No sales in this time": "इस समय कोई sale नहीं",
+    "order.attachHint::Bill PDF saved to the phone. In WhatsApp tap 📎 and choose the PDF to attach it.": "बिल पीडीएफ फोन में सेव हो गया। व्हाट्सएप में 📎 दबाओ और पीडीएफ चुनकर अटैच कर दो।",
+    "order.tapAgain::Bill is ready. Tap Send again.": "बिल तैयार है। सेंड को दोबारा दबाओ।"
   }
 }

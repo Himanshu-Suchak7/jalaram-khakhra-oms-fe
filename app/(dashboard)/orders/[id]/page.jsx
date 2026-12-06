@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {useRouter} from "next/navigation";
 import {toast} from "sonner";
+import {useQuery} from "@tanstack/react-query";
 import {
     ArrowLeft, Check, CheckCircle2, Download, IndianRupee, WhatsApp, Pencil, Phone, Trash2, X,
 } from "@/components/icons";
@@ -59,6 +60,14 @@ export default function OrderPage({params}) {
 
     const {data, isLoading, isError} = useOrder(id);
     const {data: invoice} = useInvoice(id);
+    // Make the PDF as soon as the order opens, so tapping "Send" can open the share menu
+    // instantly (phones refuse to open it if we first wait for the download).
+    const pdf = useQuery({
+        queryKey: ["invoice", id, "pdf"],
+        queryFn: () => fetchInvoicePdf(id),
+        staleTime: 5 * 60 * 1000,
+        enabled: !!data?.order,
+    });
     const markDelivered = useMarkDelivered();
     const cancelOrder = useCancelOrder();
     const deleteOrder = useDeleteOrder();
@@ -67,7 +76,7 @@ export default function OrderPage({params}) {
     const [confirm, setConfirm] = useState(null); // "deliver" | "cancel" | "delete" | {payment}
     const [payOpen, setPayOpen] = useState(false);
     const [sharing, setSharing] = useState(false);
-    const [pdfFile, setPdfFile] = useState(null); // ready-to-share PDF (second tap on iPhone)
+    const [pdfFile, setPdfFile] = useState(null); // PDF waiting for a second tap (slow network on iPhone)
     const [downloading, setDownloading] = useState(false);
 
     if (isLoading) return <OrderSkeleton/>;
@@ -99,36 +108,59 @@ export default function OrderPage({params}) {
     });
 
     const sendTextOnly = () => window.open(whatsAppLink(customer.phone, shareText), "_blank", "noopener");
+    const toFile = (blob) => new File([blob], `${invoiceNo}.pdf`, {type: "application/pdf"});
+    const canShareFile = (file) => typeof navigator !== "undefined" && !!navigator.canShare?.({files: [file]});
+
+    const saveFile = (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${invoiceNo}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    };
+
+    /** Share menu not allowed here (http:// over Wi-Fi, laptop): save the PDF, open the chat, explain. */
+    const saveAndOpenChat = (blob) => {
+        if (blob) saveFile(blob);
+        sendTextOnly();
+        if (blob) toast.success(t("order.attachHint"), {duration: 8000});
+    };
 
     const shareFile = async (file) => {
-        await navigator.share({files: [file], text: shareText, title: invoiceNo});
+        // File only: when text is sent along, WhatsApp on Android often keeps the text and drops the PDF.
+        await navigator.share({files: [file]});
         setPdfFile(null);
     };
 
+    const tryShare = async (file) => {
+        try {
+            await shareFile(file);
+        } catch (e) {
+            if (e?.name === "AbortError") return; // he closed the share menu
+            if (e?.name === "NotAllowedError") { setPdfFile(file); toast(t("order.tapAgain")); return; }
+            saveAndOpenChat(file);
+        }
+    };
+
     /**
-     * Phones: share the PDF itself (WhatsApp appears in the share menu).
-     * If the phone needs a fresh tap after the PDF is made (iPhone), the button says so.
-     * Laptops / failures: open WhatsApp with the bill as a message.
+     * Phones (https): the share menu opens with the bill PDF; he picks WhatsApp and the customer. Elsewhere: PDF is saved and the customer's chat opens with the bill text.
      */
     const onShare = async () => {
-        if (pdfFile) {
-            try { await shareFile(pdfFile); } catch (e) { if (e?.name !== "AbortError") sendTextOnly(); }
-            return;
+        if (pdfFile) return tryShare(pdfFile);
+        if (pdf.data) {
+            const file = toFile(pdf.data);
+            return canShareFile(file) ? tryShare(file) : saveAndOpenChat(pdf.data);
         }
         setSharing(true);
         try {
-            const blob = await fetchInvoicePdf(id);
-            const file = new File([blob], `${invoiceNo}.pdf`, {type: "application/pdf"});
-            if (navigator.canShare?.({files: [file]})) {
-                try {
-                    await shareFile(file);
-                } catch (e) {
-                    if (e?.name === "NotAllowedError") setPdfFile(file); // needs another tap
-                    else if (e?.name !== "AbortError") sendTextOnly();
-                }
-            } else {
-                sendTextOnly();
-            }
+            const blob = (await pdf.refetch()).data;
+            if (!blob) throw new Error("no pdf");
+            const file = toFile(blob);
+            if (canShareFile(file)) await tryShare(file);
+            else saveAndOpenChat(blob);
         } catch {
             toast.error(t("order.pdfFailed"));
             sendTextOnly();
@@ -140,15 +172,7 @@ export default function OrderPage({params}) {
     const onDownload = async () => {
         setDownloading(true);
         try {
-            const blob = await fetchInvoicePdf(id);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `${invoiceNo}.pdf`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 10000);
+            saveFile(pdf.data || (await fetchInvoicePdf(id)));
         } catch {
             toast.error(t("order.downloadFailed"));
         } finally {
