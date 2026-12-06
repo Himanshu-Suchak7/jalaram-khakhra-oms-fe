@@ -8,44 +8,48 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {AlertCircle} from "lucide-react";
+import {AlertCircle, CheckCircle2} from "@/components/icons";
+import {cn} from "@/lib/utils";
 
-export default function ConfirmationDialog({ 
-    open, 
-    onOpenChange, 
-    onConfirm, 
-    title = "Are you absolutely sure?", 
-    description = "This action cannot be undone. This will permanently delete the data from our servers.",
-    confirmText = "Yes, Delete",
+const VARIANTS = {
+    danger: {title: "text-red-600 dark:text-red-400", button: "bg-red-600 hover:bg-red-700", Icon: AlertCircle},
+    primary: {title: "text-blue-600 dark:text-blue-400", button: "bg-blue-600 hover:bg-blue-700", Icon: AlertCircle},
+    success: {title: "text-emerald-700 dark:text-emerald-400", button: "bg-emerald-600 hover:bg-emerald-700", Icon: CheckCircle2},
+};
+
+export default function ConfirmationDialog({
+    open,
+    onOpenChange,
+    onConfirm,
+    title = "Are you sure?",
+    description = "This action cannot be undone.",
+    confirmText = "Yes",
     cancelText = "Cancel",
     isPending = false,
-    variant = "danger"
+    variant = "danger",
 }) {
+    const v = VARIANTS[variant] || VARIANTS.danger;
     return (
         <AlertDialog open={open} onOpenChange={onOpenChange}>
-            <AlertDialogContent className="rounded-3xl border-none shadow-2xl">
-                <AlertDialogHeader>
-                    <AlertDialogTitle className={`text-2xl sm:text-3xl font-bold flex flex-col sm:flex-row sm:items-center gap-3 ${variant === 'danger' ? 'text-red-600' : 'text-blue-600'}`}>
-                        <AlertCircle className="w-8 h-8 sm:w-10 sm:h-10" />
+            <AlertDialogContent className="max-w-[calc(100%-1.5rem)] rounded-3xl p-5 sm:max-w-lg sm:p-6">
+                <AlertDialogHeader className="text-left">
+                    <AlertDialogTitle className={cn("flex items-center gap-3 text-xl font-bold sm:text-2xl", v.title)}>
+                        <v.Icon className="h-7 w-7 shrink-0"/>
                         <span>{title}</span>
                     </AlertDialogTitle>
-                    <AlertDialogDescription className="text-xl text-muted-foreground pt-3">
+                    <AlertDialogDescription className="pt-1 text-lg text-muted-foreground">
                         {description}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
-                <AlertDialogFooter className="gap-4 pt-8">
-                    <AlertDialogCancel className="rounded-2xl px-10 py-7 border-none bg-muted/50 text-xl font-bold hover:bg-muted transition-all">
+                <AlertDialogFooter className="gap-3 pt-2">
+                    <AlertDialogCancel className="h-14 rounded-xl border-2 px-6 text-lg font-bold">
                         {cancelText}
                     </AlertDialogCancel>
                     <AlertDialogAction
                         onClick={onConfirm}
-                        className={`rounded-2xl px-12 py-7 text-white text-xl font-bold transition-all shadow-xl ${
-                            variant === 'danger' 
-                                ? 'bg-red-600 hover:bg-red-700 shadow-red-500/20' 
-                                : 'bg-blue-600 hover:bg-blue-700 shadow-blue-500/20'
-                        }`}
+                        className={cn("h-14 rounded-xl px-6 text-lg font-bold text-white", v.button)}
                     >
-                        {isPending ? "Processing..." : confirmText}
+                        {isPending ? "..." : confirmText}
                     </AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>

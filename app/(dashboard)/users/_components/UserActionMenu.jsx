@@ -11,7 +11,7 @@ import {
     MoreVertical,
     RefreshCcw, ShieldCheck,
     Trash2, User,
-} from "lucide-react";
+} from "@/components/icons";
 
 export default function UserActionMenu({user, onChangePassword, onUpdateRole, onDelete}) {
     return (

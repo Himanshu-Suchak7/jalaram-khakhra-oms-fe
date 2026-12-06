@@ -1,5 +1,5 @@
 'use client';
-import {Plus, Search, Trash2} from "lucide-react";
+import {Plus, Search, Trash2} from "@/components/icons";
 import {cn} from "@/lib/utils";
 import {Card} from "@/components/ui/card";
 import {Input} from "@/components/ui/input";

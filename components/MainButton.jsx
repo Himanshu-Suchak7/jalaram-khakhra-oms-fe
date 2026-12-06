@@ -1,5 +1,5 @@
 import {Button} from "@/components/ui/button";
-import {Loader2} from "lucide-react";
+import {Loader2} from "@/components/icons";
 
 export default function MainButton({content, Icon, onClick, type = "button", loading = false, disabled = false}) {
     return (

@@ -9,7 +9,7 @@ import {useMutation} from "@tanstack/react-query";
 import {adminChangePassword} from "@/lib/user";
 import {useAuth} from "@/lib/auth-context";
 import {toast} from "sonner";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "@/components/icons";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 

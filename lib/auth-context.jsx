@@ -23,6 +23,12 @@ export function AuthProvider({children}) {
             return;
         }
 
+        // Already signed in during this visit: don't re-check on every page change.
+        if (user && localStorage.getItem("access_token")) {
+            setLoading(false);
+            return;
+        }
+
         async function initAuth() {
             try {
                 let token = localStorage.getItem("access_token");
@@ -50,6 +56,7 @@ export function AuthProvider({children}) {
         }
 
         initAuth();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pathname]);
 
     return (

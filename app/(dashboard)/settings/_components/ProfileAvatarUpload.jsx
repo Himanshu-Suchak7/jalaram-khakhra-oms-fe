@@ -1,6 +1,6 @@
 'use client'
 import {useDropzone} from "react-dropzone";
-import {Plus} from "lucide-react";
+import {Plus} from "@/components/icons";
 import {cn} from "@/lib/utils";
 import {useEffect, useMemo} from "react";
 

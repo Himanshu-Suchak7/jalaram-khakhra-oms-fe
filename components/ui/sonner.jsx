@@ -6,7 +6,7 @@ import {
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
-} from "lucide-react"
+} from "@/components/icons"
 import { useTheme } from "next-themes"
 import { Toaster as Sonner } from "sonner";
 
@@ -28,12 +28,13 @@ const Toaster = ({
       }}
       style={
         {
-          "--normal-bg": "var(--popover)",
+          "--normal-bg": "color-mix(in oklab, var(--popover) 72%, transparent)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "var(--border)",
           "--border-radius": "var(--radius)"
         }
       }
+      toastOptions={{className: "glass-toast"}}
       {...props} />
   );
 }

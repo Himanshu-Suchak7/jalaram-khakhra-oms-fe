@@ -86,6 +86,18 @@ export default function InvoiceDocument({ data }) {
                                 <p className={'text-xl font-bold'}>Grand Total</p>
                                 <p className={'text-2xl text-red-600 font-bold'}>{RUPEE} {money(data.summary.grand_total)}</p>
                             </div>
+                            {Number(data.summary.amount_paid) > 0 && (
+                                <div className={'border-t space-y-1 pt-2'}>
+                                    <div className={'flex items-center justify-between'}>
+                                        <p className={'text-lg text-gray-400 font-medium'}>Paid</p>
+                                        <p className={'font-bold text-emerald-700'}>{RUPEE} {money(data.summary.amount_paid)}</p>
+                                    </div>
+                                    <div className={'flex items-center justify-between'}>
+                                        <p className={'text-lg font-bold'}>Balance Due</p>
+                                        <p className={'text-xl font-bold'}>{RUPEE} {money(data.summary.balance_due)}</p>
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     </div>
                     <div className="mt-5">

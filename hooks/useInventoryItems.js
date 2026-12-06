@@ -1,9 +1,14 @@
 import {useQuery} from "@tanstack/react-query";
 import {getInventory} from "@/lib/inventory";
 
-export const useInventoryItems = ({ search = "" } = {}) => {
+/**
+ * All products with stock, price and status in one list.
+ * Search/filter happen on the phone (instant, no request per key press).
+ */
+export const useInventoryItems = () => {
     return useQuery({
-        queryKey: ["inventory-items", search],
-        queryFn: () => getInventory(search),
-    })
-}
+        queryKey: ["inventory-items"],
+        queryFn: () => getInventory(),
+        staleTime: 30 * 1000,
+    });
+};

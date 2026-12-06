@@ -1,174 +1,218 @@
 'use client'
-import {useEffect, useState} from "react";
-import {cn} from "@/lib/utils";
-import {CircleCheckBig, CirclePlus, CircleX, ClipboardClock, IndianRupee, MoveRight} from "lucide-react";
-import {Button} from "@/components/ui/button";
-import {Card} from "@/components/ui/card";
-import OrderStatusChart from "@/components/OrderStatusChart";
-import {RevenueGraph} from "@/components/RevenueGraph";
-import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "@/components/ui/table";
-import Link from "next/link";
-import {getDashboardOverview} from "@/lib/dashboard";
-import { Skeleton } from "@/components/ui/skeleton";
-import PageHeader from "@/components/shared/PageHeader";
-import SummaryCard from "@/components/shared/SummaryCard";
-import StatusBadge from "@/components/shared/StatusBadge";
 
-const orderTableHeader = ["ORDER ID", "CUSTOMER", "DATE", "STATUS", "TOTAL"]
+import {useMemo} from "react";
+import Link from "next/link";
+import {AlertTriangle, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
+import {Skeleton} from "@/components/ui/skeleton";
+import OrderStatusChart from "@/components/charts/OrderStatusChart";
+import MonthlySalesChart from "@/components/charts/MonthlySalesChart";
+import {AnimatedNumber, FadeInItem} from "@/components/motion";
+import {Dot, InsetList, KpiCard, ListRow, SectionLabel} from "@/components/premium";
+import {useCustomers, useOrders} from "@/hooks/useOrders";
+import {useInventoryItems} from "@/hooks/useInventoryItems";
+import {useLanguage, useT} from "@/lib/i18n";
+import {formatDate, normStatus} from "@/lib/format";
+import {formatRupees, stockStatus} from "@/lib/stock";
+
+const LOCALES = {en: "en-IN", gu: "gu-IN", hi: "hi-IN"};
+const MONTHS = 12;
+
+function greetingKey(hour) {
+    if (hour < 12) return "home.goodMorning";
+    if (hour < 17) return "home.goodAfternoon";
+    return "home.goodEvening";
+}
+
+function orderTone(o) {
+    const os = normStatus(o.order_status);
+    if (os === "CANCELLED") return "gray";
+    if (os === "PENDING") return "amber";
+    return Number(o.balance_due) > 0 ? "red" : "green";
+}
+
+function Card({title, aside, children, className}) {
+    return (
+        <section className={`@container rounded-[22px] border border-black/[0.06] bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-5 dark:border-white/10 ${className || ""}`}>
+            <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 className="text-[17px] font-semibold">{title}</h2>
+                {aside}
+            </div>
+            {children}
+        </section>
+    );
+}
 
 export default function Home() {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const t = useT();
+    const {lang} = useLanguage();
+    const locale = LOCALES[lang] || "en-IN";
 
-    useEffect(() => {
-        getDashboardOverview()
-            .then(res => {
-                setData(res);
-                setLoading(false);
-            })
-            .catch(err => {
-                console.error(err);
-                setLoading(false);
-            });
-    }, []);
+    const orders = useOrders();
+    const customers = useCustomers();
+    const products = useInventoryItems();
+    const list = useMemo(() => orders.data?.data ?? [], [orders.data]);
+    const loading = orders.isLoading;
 
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <PageHeader title="Dashboard" description="Loading your business overview...">
-                    <Skeleton className="h-14 w-full sm:w-56 rounded-xl" />
-                </PageHeader>
-                <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6'}>
-                    {Array.from({ length: 4 }).map((_, idx) => (
-                        <SummaryCard key={idx} isLoading={true} />
-                    ))}
-                </div>
-                <div className={'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
-                    <Skeleton className="h-[400px] w-full rounded-2xl" />
-                    <Skeleton className="h-[400px] w-full rounded-2xl" />
-                </div>
-                <div className="space-y-4">
-                    <Skeleton className="h-8 w-48" />
-                    <Skeleton className="h-64 w-full rounded-2xl" />
-                </div>
-            </div>
-        );
-    }
-    
-    if (!data) return <div className="p-8 text-center text-red-500 font-bold">Failed to load data</div>;
+    // Same numbers he used to see on the old dashboard, worked out on the phone.
+    const kpi = useMemo(() => {
+        const by = (s) => list.filter((o) => normStatus(o.order_status) === s);
+        const delivered = by("FULFILLED");
+        return {
+            pending: by("PENDING").length,
+            delivered: delivered.length,
+            cancelled: by("CANCELLED").length,
+            revenue: delivered.reduce((s, o) => s + Number(o.total_amount || 0), 0),
+        };
+    }, [list]);
 
-    const cardContents = [
-        {
-            title: 'Pending Orders',
-            number: data.cards.pending_orders,
-            icon: ClipboardClock,
-            iconColor: "text-amber-500"
-        },
-        {
-            title: 'Fulfilled Orders',
-            number: data.cards.fulfilled_orders,
-            icon: CircleCheckBig,
-            iconColor: "text-emerald-500"
-        },
-        {
-            title: 'Cancelled Orders',
-            number: data.cards.cancelled_orders,
-            icon: CircleX,
-            iconColor: 'text-rose-500'
-        },
-        {
-            title: 'Total Revenue',
-            number: `₹ ${data.cards.total_revenue.toLocaleString()}`,
-            icon: IndianRupee,
-            iconColor: "text-blue-500"
+    const months = useMemo(() => {
+        const now = new Date();
+        const out = [];
+        for (let i = MONTHS - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            out.push({y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString(locale, {month: "short"}), value: 0, current: i === 0});
         }
-    ];
+        for (const o of list) {
+            if (normStatus(o.order_status) !== "FULFILLED") continue;
+            const d = new Date(o.created_at);
+            const slot = out.find((x) => x.y === d.getFullYear() && x.m === d.getMonth());
+            if (slot) slot.value += Number(o.total_amount || 0);
+        }
+        return out;
+    }, [list, locale]);
+    const sixMonthTotal = months.reduce((s, m) => s + m.value, 0);
 
-    const orderStatusProps = {
-        title: 'Order Status',
-        pending: { title: 'Pending', number: data.order_status.pending },
-        fulfilled: { title: 'Fulfilled', number: data.order_status.fulfilled },
-        canceled: { title: 'Cancelled', number: data.order_status.cancelled },
-        total: data.order_status.total,
-        totalTitle: 'Total Orders',
+    const due = useMemo(() => {
+        const owing = (customers.data ?? []).filter((c) => Number(c.balance_due) > 0);
+        return {total: owing.reduce((s, c) => s + Number(c.balance_due), 0), count: owing.length};
+    }, [customers.data]);
+
+    const stock = useMemo(() => {
+        const items = products.data?.data ?? [];
+        const low = items.filter((p) => stockStatus(p.stock_kg, p.min_stock_kg) === "LOW_STOCK").length;
+        const out = items.filter((p) => stockStatus(p.stock_kg, p.min_stock_kg) === "OUT_OF_STOCK").length;
+        return {count: low + out, filter: low ? "LOW_STOCK" : out ? "OUT_OF_STOCK" : "all"};
+    }, [products.data]);
+
+    const now = new Date();
+    const today = now.toLocaleDateString(locale, {weekday: "long", day: "numeric", month: "long"});
+    const pendingList = list.filter((o) => normStatus(o.order_status) === "PENDING");
+    const rows = pendingList.length ? pendingList.slice(0, 6) : list.slice(0, 5);
+    const statusWord = (o) => {
+        const os = normStatus(o.order_status);
+        return os === "FULFILLED" ? t(`status.payment.${normStatus(o.payment_status)}`) : t(`status.order.${os}`);
     };
+    const num = (v) => (loading ? "–" : <AnimatedNumber value={v}/>);
 
     return (
-        <div className="space-y-8">
-            <PageHeader 
-                title="Dashboard" 
-                description="Welcome back! Here is what's happening with your business today."
-                buttonContent="Add New Order"
-                buttonIcon={CirclePlus}
-                onButtonClick={() => window.location.href = '/orders/add-order'}
-            />
+        <div className="mx-auto max-w-6xl space-y-6">
+            <FadeInItem className="pt-1">
+                <p className="text-[15px] font-medium text-muted-foreground">{today}</p>
+                <h1 className="truncate text-[32px] font-semibold leading-tight tracking-tight lg:text-[40px]">{t(greetingKey(now.getHours()))}</h1>
+            </FadeInItem>
 
-            <div className={'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6'}>
-                {cardContents.map((card, index) => (
-                    <SummaryCard 
-                        key={index}
-                        title={card.title}
-                        value={card.number}
-                        icon={card.icon}
-                        iconColor={card.iconColor}
+            {/* KPI cards */}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3 @4xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+                <FadeInItem index={1} className="col-span-3 @4xl:col-span-1">
+                    <KpiCard href="/orders" icon={IndianRupee} tone="blue" label={t("home.kpi.revenue")}
+                             value={loading ? "–" : <AnimatedNumber value={kpi.revenue} format={formatRupees}/>}
+                             caption={t("home.kpi.revenueSub")} className="h-full"/>
+                </FadeInItem>
+                <FadeInItem index={2}>
+                    <KpiCard href="/orders?filter=deliver" icon={Package} tone="amber" label={t("home.kpi.pending")} value={num(kpi.pending)} className="h-full"/>
+                </FadeInItem>
+                <FadeInItem index={3}>
+                    <KpiCard href="/orders" icon={CheckCircle2} tone="green" label={t("home.kpi.delivered")} value={num(kpi.delivered)} className="h-full"/>
+                </FadeInItem>
+                <FadeInItem index={4}>
+                    <KpiCard href="/orders" icon={CircleX} tone="red" label={t("home.kpi.cancelled")} value={num(kpi.cancelled)} className="h-full"/>
+                </FadeInItem>
+            </div>
+
+            {/* Things to act on */}
+            <FadeInItem index={5}>
+                <InsetList>
+                    <ListRow
+                        href="/orders?tab=customers&filter=due"
+                        leading={<span className="flex h-9 w-9 items-center justify-center icon-chip rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400"><IndianRupee className="icon-wiggle h-[18px] w-[18px]"/></span>}
+                        title={t("home.toCollect")}
+                        subtitle={t("home.tile.dueSub", {count: due.count})}
+                        value={customers.isLoading ? "–" : <AnimatedNumber value={due.total} format={formatRupees}/>}
+                        valueClassName={due.total > 0 ? "text-rose-600 dark:text-rose-400" : ""}
                     />
-                ))}
+                    <ListRow
+                        href={`/products?filter=${stock.filter}`}
+                        leading={<span className="flex h-9 w-9 items-center justify-center icon-chip rounded-xl bg-amber-500/12 text-amber-600 dark:text-amber-400"><AlertTriangle className="icon-wiggle h-[18px] w-[18px]"/></span>}
+                        title={t("home.tile.stock")}
+                        subtitle={t("home.tile.stockSub")}
+                        value={products.isLoading ? "–" : <AnimatedNumber value={stock.count}/>}
+                    />
+                </InsetList>
+            </FadeInItem>
+
+            {/* Charts */}
+            <div className="grid gap-3 @4xl:grid-cols-2">
+                <FadeInItem index={6}>
+                    <Card title={t("home.statusChart")} className="h-full">
+                        {loading ? <Skeleton className="mx-auto h-[168px] w-[168px] rounded-full"/> : (
+                            <OrderStatusChart
+                                totalLabel={t("home.totalOrders")}
+                                slices={[
+                                    {key: "p", label: t("home.kpi.pending"), value: kpi.pending, color: "#f59e0b"},
+                                    {key: "d", label: t("home.kpi.delivered"), value: kpi.delivered, color: "#10b981"},
+                                    {key: "c", label: t("home.kpi.cancelled"), value: kpi.cancelled, color: "#f43f5e"},
+                                ]}
+                            />
+                        )}
+                    </Card>
+                </FadeInItem>
+                <FadeInItem index={7}>
+                    <Card
+                        title={t("home.salesChart")}
+                        aside={<span className="text-[15px] font-semibold tabular-nums">{formatRupees(sixMonthTotal)}</span>}
+                        className="h-full"
+                    >
+                        {loading ? <Skeleton className="h-[180px] rounded-2xl"/> : <MonthlySalesChart points={months} emptyText={t("home.noSales")}/>}
+                    </Card>
+                </FadeInItem>
             </div>
 
-            <div className={'grid grid-cols-1 lg:grid-cols-2 gap-8'}>
-                <div className="bg-background p-6 rounded-2xl shadow-sm border border-border">
-                    <OrderStatusChart data={orderStatusProps}/>
-                </div>
-                <div className="bg-background p-6 rounded-2xl shadow-sm border border-border">
-                    <RevenueGraph data={data.revenue_overview}/>
-                </div>
-            </div>
-
-            <div className={'space-y-6'}>
-                <div className={'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'}>
-                    <h2 className={'text-3xl font-bold text-foreground'}>Recent Orders</h2>
-                    <Button
-                        variant="ghost"
-                        asChild
-                        className={'bg-blue-50 dark:bg-blue-900/40 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-bold px-6 py-5 rounded-xl transition-all'}>
-                        <Link href={'/orders'} className={'flex items-center gap-2'}>
-                            View Orders <MoveRight className="w-5 h-5"/>
-                        </Link>
-                    </Button>
-                </div>
-                
-                <Card className={'p-0 overflow-hidden border-border rounded-2xl shadow-sm'}>
-                    <Table>
-                        <TableHeader className="bg-muted/50">
-                            <TableRow className="hover:bg-transparent border-border">
-                                {orderTableHeader.map((header, index) => (
-                                    <TableHead className={cn(
-                                        'px-6 py-5 text-xs font-bold text-muted-foreground uppercase tracking-wider',
-                                        header === 'TOTAL' && 'text-right'
-                                    )} key={index}>{header}</TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {data.recent_orders.map((order, index) => (
-                                <TableRow key={index} className="group hover:bg-muted/50 transition-colors border-border">
-                                    <TableCell className={'px-6 py-5 font-bold text-blue-600'}>
-                                        <Link href={`/orders/${order.id}/invoice`}>
-                                            {order.order_id}
-                                        </Link>
-                                    </TableCell>
-                                    <TableCell className={'px-6 py-5 font-bold text-foreground'}>{order.customer_name}</TableCell>
-                                    <TableCell className={'px-6 py-5 text-muted-foreground font-medium'}>{order.date}</TableCell>
-                                    <TableCell className={'px-6 py-5'}>
-                                        <StatusBadge status={order.status} type="order" />
-                                    </TableCell>
-                                    <TableCell className={'px-6 py-5 font-bold text-foreground text-lg text-right'}>{`₹ ${order.total.toLocaleString()}`}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </Card>
-            </div>
+            {/* Orders */}
+            <FadeInItem index={8}>
+                <SectionLabel action={
+                    <Link href={pendingList.length ? "/orders?filter=deliver" : "/orders"} className="text-[15px] font-medium text-blue-600 dark:text-blue-400">
+                        {t("home.seeAll")}
+                    </Link>
+                }>
+                    {pendingList.length ? t("home.deliverList") : t("home.recent")}
+                </SectionLabel>
+                {orders.isError ? (
+                    <InsetList><p className="px-4 py-6 text-center text-[15px] text-red-600">{t("home.loadError")}</p></InsetList>
+                ) : loading ? (
+                    <Skeleton className="h-56 rounded-[22px]"/>
+                ) : rows.length === 0 ? (
+                    <InsetList><p className="px-4 py-6 text-center text-[15px] text-muted-foreground">{t("orders.empty")}</p></InsetList>
+                ) : (
+                    <InsetList>
+                        {rows.map((o) => (
+                            <ListRow
+                                key={o.id}
+                                href={`/orders/${o.id}`}
+                                title={o.customer_name}
+                                subtitle={
+                                    <span className="flex items-center gap-1.5">
+                                        <Dot tone={orderTone(o)}/>
+                                        <span className="truncate">{statusWord(o)} · {formatDate(o.created_at, lang)}</span>
+                                    </span>
+                                }
+                                value={formatRupees(o.total_amount)}
+                                valueCaption={Number(o.balance_due) > 0 && normStatus(o.order_status) !== "CANCELLED"
+                                    ? t("orders.due", {amount: formatRupees(o.balance_due)}) : null}
+                            />
+                        ))}
+                    </InsetList>
+                )}
+            </FadeInItem>
         </div>
     );
 }

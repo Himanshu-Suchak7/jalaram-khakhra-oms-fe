@@ -1,9 +1,18 @@
+"use client";
 import {cn} from "@/lib/utils";
+import {useT} from "@/lib/i18n";
 
-export default function StatusBadge({ status, type = "order" }) {
+const LABEL_GROUP = {order: "order", payment: "payment", inventory: "stock", user: "user"};
+
+export default function StatusBadge({ status, type = "order", className }) {
+    const t = useT();
     if (!status) return null;
 
-    const normalizedStatus = status.toUpperCase();
+    // Backend may send "FULFILLED", "fulfilled" or "OrderStatus.FULFILLED".
+    const normalizedStatus = String(status).split(".").pop().toUpperCase();
+    const labelKey = `status.${LABEL_GROUP[type] || type}.${normalizedStatus}`;
+    const translated = t(labelKey);
+    const label = translated === labelKey ? status : translated;
     
     const getStyles = () => {
         // Order Status Styles
@@ -66,11 +75,12 @@ export default function StatusBadge({ status, type = "order" }) {
 
     return (
         <span className={cn(
-            'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border inline-flex items-center',
-            getStyles()
+            'px-2.5 py-1 rounded-full text-sm font-semibold border inline-flex items-center whitespace-nowrap',
+            getStyles(),
+            className
         )}>
-            {dotColor && <span className={cn("w-1.5 h-1.5 rounded-full mr-2 animate-pulse", dotColor)}></span>}
-            {status}
+            {dotColor && <span className={cn("w-2 h-2 rounded-full mr-1.5", dotColor)}></span>}
+            {label}
         </span>
     );
 }

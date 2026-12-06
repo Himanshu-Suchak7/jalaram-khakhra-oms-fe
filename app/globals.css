@@ -6,7 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-gujarati), var(--font-devanagari), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -119,13 +119,241 @@
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply bg-background;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    background: transparent;
+    position: relative;
+    isolation: isolate;
+    min-height: 100dvh;
   }
   
-  button, 
+  button,
   a,
   [role="button"] {
     cursor: pointer;
   }
+
+  /* ---------- Feel like a native app (Samsung / iPhone) ---------- */
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* No sideways rubber-band / accidental back-swipe glitches. */
+    overscroll-behavior-x: none;
+  }
+  body {
+    -webkit-tap-highlight-color: transparent; /* no grey flash on tap */
+    overscroll-behavior-y: none;              /* no pull-to-refresh reload by mistake */
+  }
+  button,
+  a,
+  [role="button"],
+  [role="tab"],
+  label,
+  nav {
+    touch-action: manipulation;   /* tap reacts instantly, no double-tap zoom */
+    -webkit-user-select: none;
+    user-select: none;            /* long-press doesn't select button text */
+  }
+  img {
+    -webkit-touch-callout: none;  /* no "save image" popup on long-press */
+    -webkit-user-drag: none;
+  }
+  /* iPhone zooms into inputs smaller than 16px: never let that happen. */
+  @media (max-width: 1023px) {
+    input, textarea, select { font-size: max(16px, 1em); }
+  }
+
+  /* Press feedback: everything tappable sinks a little, like iOS / One UI. */
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled),
+    a[href],
+    [role="button"],
+    .tap {
+      transition-property: transform, background-color, border-color, color, box-shadow, opacity;
+      transition-duration: 180ms;
+      transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    button:not(:disabled):active,
+    a[href]:active,
+    [role="button"]:active,
+    .tap:active {
+      transform: scale(0.97);
+      transition-duration: 60ms;
+    }
+    /* Big cards sink less than small buttons. */
+    .tap-soft:active { transform: scale(0.985) !important; }
+  }
+}
+
+/* ================= Liquid glass (iOS 26 style) =================
+   Used only on things that FLOAT over content: bars, tab switch, sticky total,
+   toasts. Cards and bills stay solid so text is always easy to read. */
+@utility glass {
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in oklab, var(--background) 58%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.75),   /* bright top rim */
+    inset 0 -1px 0 0 rgb(255 255 255 / 0.18),  /* faint bottom rim */
+    0 12px 32px -12px rgb(15 23 42 / 0.28),    /* floating shadow */
+    0 2px 6px -2px rgb(15 23 42 / 0.08);
+  &::before {                                   /* specular sheen */
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 80% at 15% 0%, rgb(255 255 255 / 0.55), transparent 55%),
+      linear-gradient(135deg, rgb(255 255 255 / 0.22), transparent 45%, transparent 65%, rgb(255 255 255 / 0.12));
+  }
+  .dark & {
+    background: color-mix(in oklab, var(--background) 52%, transparent);
+    border-color: rgb(255 255 255 / 0.12);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.16),
+      inset 0 -1px 0 0 rgb(255 255 255 / 0.04),
+      0 14px 36px -12px rgb(0 0 0 / 0.65);
+    &::before {
+      background:
+        radial-gradient(120% 80% at 15% 0%, rgb(255 255 255 / 0.10), transparent 55%),
+        linear-gradient(135deg, rgb(255 255 255 / 0.06), transparent 50%);
+    }
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: color-mix(in oklab, var(--background) 94%, transparent);
+  }
+}
+
+/* Lighter glass for full-width bars (top bar). */
+@utility glass-bar {
+  background: color-mix(in oklab, var(--background) 66%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(190%);
+  backdrop-filter: blur(20px) saturate(190%);
+  box-shadow: inset 0 -1px 0 0 color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+/* The glass "lens" that glides under the active tab. */
+@utility glass-lens {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.75), rgb(219 234 254 / 0.65));
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.95),
+    inset 0 -1px 2px 0 rgb(59 130 246 / 0.18),
+    0 4px 14px -4px rgb(37 99 235 / 0.35);
+  .dark & {
+    background: linear-gradient(180deg, rgb(96 165 250 / 0.28), rgb(59 130 246 / 0.16));
+    box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.2), 0 4px 14px -4px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* Soft colour behind everything so the glass has something to bend. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60vmax 45vmax at 0% 0%, rgb(59 130 246 / 0.10), transparent 70%),
+    radial-gradient(55vmax 45vmax at 100% 30%, rgb(245 158 11 / 0.09), transparent 70%),
+    radial-gradient(60vmax 50vmax at 30% 100%, rgb(16 185 129 / 0.08), transparent 70%);
+}
+.dark body::before {
+  background:
+    radial-gradient(60vmax 45vmax at 0% 0%, rgb(59 130 246 / 0.16), transparent 70%),
+    radial-gradient(55vmax 45vmax at 100% 30%, rgb(245 158 11 / 0.08), transparent 70%),
+    radial-gradient(60vmax 50vmax at 30% 100%, rgb(16 185 129 / 0.08), transparent 70%);
+}
+
+/* Laptop sidebar becomes frosted glass too. */
+@media (min-width: 1024px) {
+  [data-slot="sidebar-inner"] {
+    background: color-mix(in oklab, var(--sidebar) 62%, transparent) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
+  }
+}
+
+/* Toasts: frosted glass. */
+.glass-toast {
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  border-radius: 1.25rem !important;
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.6), 0 12px 32px -12px rgb(15 23 42 / 0.35) !important;
+}
+
+/* Laptop / desktop: cards lift a little under the mouse. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms ease; }
+  .lift:hover { transform: translateY(-2px); box-shadow: 0 10px 28px -12px rgb(0 0 0 / 0.22); }
+}
+
+/* ---------- Micro-animation keyframes ---------- */
+@keyframes pop-in {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+@utility animate-pop-in { animation: pop-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@utility animate-shake { animation: shake-x 380ms ease-in-out both; }
+@utility animate-bump { animation: bump 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* Icons: pop in on first paint, wiggle when the card/row is hovered or pressed. */
+@keyframes icon-in {
+  0% { transform: scale(0.5) rotate(-12deg); opacity: 0; }
+  70% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes icon-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-12deg) scale(1.12); }
+  55% { transform: rotate(8deg) scale(1.08); }
+  80% { transform: rotate(-3deg) scale(1.02); }
+}
+@utility icon-chip {
+  animation: icon-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: var(--icon-delay, 0ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .group:hover .icon-wiggle, .group:active .icon-wiggle, .group:focus-visible .icon-wiggle {
+    animation: icon-wiggle 560ms cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+}
+
+/* Theme change: the new theme grows as a circle from where it was tapped (see ThemeSwitch). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) { z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Bills / PDFs: plain white, no glass or colour wash. */
+@media print {
+  body::before { display: none !important; }
+  html, body { background: #fff !important; }
 }
