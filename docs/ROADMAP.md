@@ -76,6 +76,5 @@ Backend: `orders.source` (app / online), a new status `REQUESTED`, and approve/r
 - Phase D: when a shop sends "order" on WhatsApp, reply automatically with their link
 - New shops sign up with a WhatsApp OTP
 - Payment reminders for old balances (one at a time, owner approves)
-- Translate Settings and Users
 - Offline mode: take orders without internet and sync later
 - Daily summary on WhatsApp for the owner (sales, money collected, low stock)
