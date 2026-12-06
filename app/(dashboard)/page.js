@@ -4,8 +4,7 @@ import {useMemo} from "react";
 import Link from "next/link";
 import {AlertTriangle, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
 import {Skeleton} from "@/components/ui/skeleton";
-import OrderStatusChart from "@/components/charts/OrderStatusChart";
-import MonthlySalesChart from "@/components/charts/MonthlySalesChart";
+import dynamic from "next/dynamic";
 import {AnimatedNumber, FadeInItem} from "@/components/motion";
 import {Dot, InsetList, KpiCard, ListRow, SectionLabel} from "@/components/premium";
 import {useCustomers, useOrders} from "@/hooks/useOrders";
@@ -13,6 +12,16 @@ import {useInventoryItems} from "@/hooks/useInventoryItems";
 import {useLanguage, useT} from "@/lib/i18n";
 import {formatDate, normStatus} from "@/lib/format";
 import {formatRupees, stockStatus} from "@/lib/stock";
+
+// The chart library is large: load it after the numbers are on screen.
+const OrderStatusChart = dynamic(() => import("@/components/charts/OrderStatusChart"), {
+    ssr: false,
+    loading: () => <Skeleton className="mx-auto h-[168px] w-[168px] rounded-full"/>,
+});
+const MonthlySalesChart = dynamic(() => import("@/components/charts/MonthlySalesChart"), {
+    ssr: false,
+    loading: () => <Skeleton className="h-[180px] rounded-2xl"/>,
+});
 
 const LOCALES = {en: "en-IN", gu: "gu-IN", hi: "hi-IN"};
 const MONTHS = 12;

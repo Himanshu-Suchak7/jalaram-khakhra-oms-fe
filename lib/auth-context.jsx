@@ -17,6 +17,7 @@ export function AuthProvider({children}) {
 
     useEffect(() => {
         if (pathname === "/login" || pathname === "/invoice-pdf") {
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- reset sign-in state when the page changes
             setAccessToken(null);
             setUser(null);
             setLoading(false);

@@ -46,7 +46,7 @@ export default function Login() {
             </FadeInItem>
             <FadeInItem index={1} className="glass w-full max-w-sm rounded-[2rem] p-5 sm:p-7">
                 <div className="mb-6 flex flex-col items-center gap-3 text-center">
-                    <Image src="/jalaram-bapa-image.png" width={72} height={72} alt="" priority unoptimized className="rounded-2xl shadow-md"/>
+                    <Image src="/jalaram-bapa-image.png" width={72} height={72} alt="" priority className="rounded-2xl shadow-md"/>
                     <div>
                         <p className="text-base font-medium text-muted-foreground">{t("login.welcome")}</p>
                         <h1 className="text-2xl font-bold">{t("app.name")}</h1>

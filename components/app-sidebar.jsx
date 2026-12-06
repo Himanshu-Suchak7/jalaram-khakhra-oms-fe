@@ -73,12 +73,14 @@ function useThemeSwitch() {
     };
 }
 
+const noopSubscribe = () => () => {};
+
 function ThemeSwitch() {
     const t = useT();
     const {theme} = useTheme();
     const switchTheme = useThemeSwitch();
-    const [mounted, setMounted] = React.useState(false);
-    React.useEffect(() => setMounted(true), []);
+    // false on the server, true in the browser: the saved theme is only known there.
+    const mounted = React.useSyncExternalStore(noopSubscribe, () => true, () => false);
 
     return (
         <div className="px-1">
@@ -168,7 +170,7 @@ export function AppSidebar() {
         <Sidebar>
             <SidebarHeader className="border-b">
                 <Link href="/" className="flex items-center gap-3 px-2 py-3">
-                    <Image src="/jalaram-bapa-image.png" width={40} height={40} alt="" priority unoptimized className="rounded-lg"/>
+                    <Image src="/jalaram-bapa-image.png" width={40} height={40} alt="" priority className="rounded-lg"/>
                     <div className="flex min-w-0 flex-col leading-tight">
                         <span className="truncate text-base font-bold">{t("app.name")}</span>
                         <span className="truncate text-sm text-muted-foreground">{t("app.tagline")}</span>

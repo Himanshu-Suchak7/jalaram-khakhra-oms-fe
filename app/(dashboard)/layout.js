@@ -19,7 +19,7 @@ export default function DashboardLayout({children}) {
                     style={{paddingTop: "env(safe-area-inset-top)"}}
                 >
                     <Link href="/" className="flex h-14 min-w-0 items-center gap-2.5">
-                        <Image src="/jalaram-bapa-image.png" width={32} height={32} alt="" priority unoptimized className="rounded-md"/>
+                        <Image src="/jalaram-bapa-image.png" width={32} height={32} alt="" priority className="rounded-md"/>
                         <span className="truncate text-lg font-bold">{t("app.name")}</span>
                     </Link>
                     <div className="ml-auto shrink-0"><LanguageButton/></div>
