@@ -1,45 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Jalaram Khakhra OMS: frontend
 
-## Getting Started
+Order management app for a khakhra business: orders, customer khata, payments, products
+and stock, profit, and bills on WhatsApp. It is built mainly for one person, an owner over
+50 who works on his phone, so it is phone first, quick to use, and in Gujarati, Hindi and
+English.
 
-First, run the development server:
+- **What the app does:** [docs/FEATURES.md](docs/FEATURES.md)
+- **What's next:** [docs/ROADMAP.md](docs/ROADMAP.md)
+- **Live:** https://jalaram-khakhra-oms-fe.vercel.app (Vercel, deploys from `main`)
+
+Related repos:
+
+| Repo | What | Hosted on |
+|---|---|---|
+| `jalaram-khakhra-oms-fe` (this) | Next.js app | Vercel |
+| `jalaram-khakhra-oms-be` | FastAPI + Postgres (Supabase) | Vercel |
+| `jalaram-khakhra-oms-be` → `whatsapp/` | Sends bills from the shop's WhatsApp number | Render |
+
+---
+
+## Tech
+
+- **Next.js 16** (App Router, Turbopack), **React 19** with the React Compiler lint rules
+- **Tailwind CSS v4** (container queries, `@utility`), shadcn/ui, vaul drawers
+- **TanStack React Query v5** for all server data
+- **motion** (`motion/react`) for animations; **react-icons** through `components/icons.js`
+- **recharts** for charts
+- Custom i18n (`lib/i18n`), with Noto Sans Gujarati and Devanagari through `next/font`
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev            # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Test on phones over home Wi-Fi
 
-## Invoice PDF rendering
-
-The backend renders invoice PDFs by loading the frontend route `/invoice-pdf?token=...` in a headless browser.
-Set the same secret on both apps:
-
-```
-OMS_PDF_TOKEN_SECRET=change_me_to_a_long_random_secret
+```bash
+# backend (in "oms backend"):  uvicorn main:app --host 0.0.0.0 --port 8000
+NEXT_PUBLIC_API_URL=http://<PC-IP>:8000 npx next dev -H 0.0.0.0 -p 3000
 ```
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Then open `http://<PC-IP>:3000` on the phone. The backend allows `192.168.x.x` and `10.x`
+origins on port 3000, and `next.config.mjs` lists them in `allowedDevOrigins`.
+Over plain `http://`, phones cannot share files, so "send bill" falls back to saving the PDF.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Environment (`.env.local`, never committed)
 
-## Learn More
+| Variable | Used for |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend URL |
+| `OMS_PDF_TOKEN_SECRET` | Same value as the backend; protects `/invoice-pdf` (the page the backend prints to PDF) |
+| `TRANSLATE_API_KEY` | Sarvam AI key, **only** for `npm run translate` on your PC. Never use a `NEXT_PUBLIC_` name and never add it to Vercel |
 
-To learn more about Next.js, take a look at the following resources:
+## Folder map
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+  (auth)/login                 login + language picker
+  (dashboard)/page.js          Home (KPIs, charts, waiting orders)
+  (dashboard)/orders           Orders | Customers tabs, order screen (= bill), new/edit order
+  (dashboard)/customers/[id]   customer khata
+  (dashboard)/products         products + stock (inventory redirects here)
+  (dashboard)/profit           owner only
+  (dashboard)/settings         business, profile, Shop WhatsApp (owner)
+  (dashboard)/template.js      page transition
+  invoice-pdf                  print layout the backend turns into the PDF
+components/
+  premium.jsx                  KpiCard, HeroCard, InsetList, ListRow, Dot, SectionLabel
+  charts/                      OrderStatusChart (ring), MonthlySalesChart (bars)
+  orders/ customers/           cards, PaymentSheet, CustomerSheet, quick actions
+  whatsapp/WhatsAppConnect     QR / pairing-code card
+  motion/                      MotionProvider, FadeInItem, AnimatedNumber, re-exports
+  BottomNav, app-sidebar, LanguageSwitch, icons.js
+hooks/   useOrders (queries + mutations), useWhatsApp, useInventoryItems, ...
+lib/     API clients (orders, customer, whatsapp, ...), format, stock, haptics, nav, i18n/
+scripts/translate.mjs          Gujarati/Hindi generator (Sarvam AI)
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Translations
 
-## Deploy on Vercel
+All screen text lives in `lib/i18n/en.js`. Never hard-code words in components; use
+`const t = useT(); t("orders.title")`. Placeholders look like `{name}`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. Add or change English lines in `en.js`.
+2. Run `npm run translate`. Only new or changed lines go to Sarvam (`sarvam-105b`, chat
+   endpoint, with a prompt describing the app). Results are cached in `translate-cache.json`.
+3. Read the new lines in `gu.js` / `hi.js`. Put fixes in `overrides.gu.js` / `overrides.hi.js`;
+   overrides always win. Run `npm run translate` again to merge (it sends 0 characters).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Rules used so far:
+- "kg" is "કિલો" / "किलो".
+- Cost price is "પડતર" / "लागत".
+- WhatsApp's own menu names (Linked devices…) stay in English.
+- `gu.js` and `hi.js` are generated: don't edit them by hand.
+
+## Design rules
+
+- **Light, quiet, premium:** white cards, thin borders (`border-black/[0.06]`), soft coloured
+  icon chips, colour only for status dots. No dark-filled cards, pastel gradient tiles or
+  emoji greetings.
+- **Glass** (`glass`, `glass-bar`, `glass-lens`) only on floating chrome: bottom bar, header,
+  segmented controls.
+- **Big touch targets** (44–56px), at least 15–16px text, and inputs of 16px or more (so iOS
+  doesn't zoom).
+- **Animations:** spring `layoutId` pills for selection, `FadeInItem` for lists,
+  `AnimatedNumber` for money, `icon-chip` / `icon-wiggle` utilities for icons. Always
+  respect reduced motion (`MotionConfig reducedMotion="user"` plus the CSS fallback).
+- **Haptics:** `haptic("tap" | "select" | "success" | "warning" | "error")` from `lib/haptics`.
+- Check every change at **320px**, a phone, a Fold and a desktop, in all three languages.
+
+## Checks before pushing
+
+```bash
+npx eslint .                       # 0 errors
+npx next build                     # must compile
+```
+
+Push to `main`; Vercel deploys it.

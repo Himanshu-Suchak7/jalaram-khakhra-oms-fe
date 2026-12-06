@@ -25,6 +25,7 @@ import {formatDate, normStatus, telLink, whatsAppLink} from "@/lib/format";
 import {formatKg, formatRupees} from "@/lib/stock";
 import {AnimatePresence, AnimatedNumber, FadeInItem, motion} from "@/components/motion";
 import {haptic} from "@/lib/haptics";
+import {useSendBill, useWhatsAppStatus} from "@/hooks/useWhatsApp";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const productImage = (img) => (!img ? "/jalaram-bapa-image.png" : img.startsWith("http") ? img : `${API_BASE_URL}${img}`);
@@ -50,6 +51,41 @@ function OrderSkeleton() {
     );
 }
 
+const TICKS = {
+    sending: {mark: "…", cls: "text-muted-foreground"},
+    sent: {mark: "✓", cls: "text-muted-foreground"},
+    delivered: {mark: "✓✓", cls: "text-muted-foreground"},
+    read: {mark: "✓✓", cls: "text-sky-500"},
+    failed: {mark: "!", cls: "text-red-600"},
+};
+
+/** Who sent the bill from the shop number, when, and WhatsApp's ticks. */
+function SendLog({sends}) {
+    const t = useT();
+    const {lang} = useLanguage();
+    return (
+        <ul className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl border bg-card sm:col-span-2 dark:divide-white/[0.08]">
+            {sends.slice(0, 3).map((m) => {
+                const tick = TICKS[m.status] || TICKS.sent;
+                const when = new Date(m.created_at).toLocaleString(lang === "en" ? "en-IN" : `${lang}-IN`, {
+                    day: "numeric", month: "short", hour: "numeric", minute: "2-digit",
+                });
+                return (
+                    <li key={m.id} className="flex items-center gap-3 px-4 py-2.5 text-[14px]">
+                        <WhatsApp className="h-4 w-4 shrink-0 text-emerald-600"/>
+                        <span className="min-w-0 flex-1 truncate">
+                            {t("wa.sentBy", {name: m.sent_by_name || "—"})} · <span className="text-muted-foreground">{when}</span>
+                        </span>
+                        <span className={cn("shrink-0 font-semibold", tick.cls)} title={m.error || ""}>
+                            {tick.mark} {t(`wa.status.${m.status}`)}
+                        </span>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
 export default function OrderPage({params}) {
     const {id} = use(params);
     const t = useT();
@@ -62,6 +98,8 @@ export default function OrderPage({params}) {
     const {data: invoice} = useInvoice(id);
     // Make the PDF as soon as the order opens, so tapping "Send" can open the share menu
     // instantly (phones refuse to open it if we first wait for the download).
+    const waStatus = useWhatsAppStatus();
+    const sendBill = useSendBill(id);
     const pdf = useQuery({
         queryKey: ["invoice", id, "pdf"],
         queryFn: () => fetchInvoicePdf(id),
@@ -106,6 +144,18 @@ export default function OrderPage({params}) {
         due: formatRupees(due),
         upi: invoice?.business?.upi_id || "",
     });
+
+    const shopWhatsApp = waStatus.data?.state === "connected";
+    const sends = data.whatsapp || [];
+
+    /** Shop number linked: the server sends the PDF straight to the customer from it. */
+    const onSendFromShop = () => {
+        haptic("select");
+        sendBill.mutate(shareText, {
+            onSuccess: () => toast.success(t("wa.sentToast", {name: customer.name})),
+            onError: (e) => toast.error(t("wa.sendFailed", {reason: e.message})),
+        });
+    };
 
     const sendTextOnly = () => window.open(whatsAppLink(customer.phone, shareText), "_blank", "noopener");
     const toFile = (blob) => new File([blob], `${invoiceNo}.pdf`, {type: "application/pdf"});
@@ -352,12 +402,30 @@ export default function OrderPage({params}) {
 
             {/* Bill + other actions */}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Button onClick={() => { haptic("select"); onShare(); }} disabled={sharing}
-                        className={cn("h-14 rounded-xl text-lg font-bold sm:col-span-2",
-                            pdfFile ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-emerald-600 text-white hover:bg-emerald-700")}>
-                    <WhatsApp className={cn("h-6 w-6", sharing && "animate-pulse")}/>
-                    {sharing ? t("order.sharing") : t("order.shareWhatsApp")}
-                </Button>
+                {shopWhatsApp ? (
+                    <div className="space-y-2 sm:col-span-2">
+                        <Button onClick={onSendFromShop} disabled={sendBill.isPending}
+                                className="h-14 w-full rounded-xl bg-emerald-600 text-lg font-bold text-white hover:bg-emerald-700">
+                            <WhatsApp className={cn("h-6 w-6", sendBill.isPending && "animate-pulse")}/>
+                            {sendBill.isPending ? t("wa.sending") : sends.some((m) => m.status !== "failed") ? t("wa.sendAgain") : t("order.shareWhatsApp")}
+                        </Button>
+                        <p className="text-center text-[13px] text-muted-foreground">
+                            {t("wa.fromShop", {phone: waStatus.data?.me?.phone ? `+${waStatus.data.me.phone}` : ""})}
+                            {" · "}
+                            <button type="button" onClick={() => { haptic("select"); onShare(); }} className="font-medium text-blue-600 underline-offset-2 hover:underline dark:text-blue-400">
+                                {t("wa.fromMyPhone")}
+                            </button>
+                        </p>
+                    </div>
+                ) : (
+                    <Button onClick={() => { haptic("select"); onShare(); }} disabled={sharing}
+                            className={cn("h-14 rounded-xl text-lg font-bold sm:col-span-2",
+                                pdfFile ? "bg-emerald-700 text-white hover:bg-emerald-800" : "bg-emerald-600 text-white hover:bg-emerald-700")}>
+                        <WhatsApp className={cn("h-6 w-6", sharing && "animate-pulse")}/>
+                        {sharing ? t("order.sharing") : t("order.shareWhatsApp")}
+                    </Button>
+                )}
+                {sends.length > 0 && <SendLog sends={sends}/>}
                 <Button variant="outline" onClick={onDownload} disabled={downloading} className="h-12 rounded-xl border-2 text-base font-bold">
                     <Download className="h-5 w-5"/> {downloading ? t("order.sharing") : t("order.download")}
                 </Button>

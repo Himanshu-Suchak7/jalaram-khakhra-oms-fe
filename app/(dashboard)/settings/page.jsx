@@ -17,6 +17,7 @@ import ProfileAvatarUpload from "@/app/(dashboard)/settings/_components/ProfileA
 import {getCurrentUser, updateCurrentUser} from "@/lib/user";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
+import WhatsAppConnect from "@/components/whatsapp/WhatsAppConnect";
 
 export default function Settings() {
     const {accessToken, user} = useAuth();
@@ -195,6 +196,7 @@ export default function Settings() {
                 <h1 className={'text-4xl font-bold'}>Settings</h1>
                 <p className={'text-gray-400 text-lg'}>Manage your business and personal information and preferences.</p>
             </div>
+            {isAdmin && <WhatsAppConnect/>}
             <div>
                 <Tabs defaultValue={isAdmin ? 'business-info' : 'personal-info'}>
                     <TabsList className={'w-full grid grid-cols-2'}>
