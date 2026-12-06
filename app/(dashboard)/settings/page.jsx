@@ -18,9 +18,11 @@ import {getCurrentUser, updateCurrentUser} from "@/lib/user";
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import WhatsAppConnect from "@/components/whatsapp/WhatsAppConnect";
+import {useT} from "@/lib/i18n";
 
 export default function Settings() {
     const {accessToken, user} = useAuth();
+    const t = useT();
     const queryClient = useQueryClient();
     const [isEdit, setIsEdit] = useState(false);
     const isAdmin = user?.role === "admin";
@@ -127,7 +129,7 @@ export default function Settings() {
             }
         },
         onSuccess: () => {
-            toast.success(isEdit ? "Business updated successfully." : "Business Created successfully.");
+            toast.success(isEdit ? t("settings.businessUpdated") : t("settings.businessCreated"));
             queryClient.invalidateQueries({ queryKey: ['business'] });
             setIsEdit(true);
         },
@@ -151,7 +153,7 @@ export default function Settings() {
             return updateCurrentUser(accessToken, formData);
         },
         onSuccess: () => {
-            toast.success("User Profile Updated successfully.");
+            toast.success(t("settings.profileUpdated"));
             queryClient.invalidateQueries({ queryKey: ['userProfile'] });
         },
         onError: (error) => {
@@ -161,7 +163,7 @@ export default function Settings() {
 
     async function onSubmit(values) {
         if (!isAdmin) {
-            toast.error("Only admins can edit business information.");
+            toast.error(t("settings.ownerOnly"));
             return;
         }
         businessMutation.mutate(values);
@@ -193,77 +195,77 @@ export default function Settings() {
     return (
         <>
             <div className={'space-y-2'}>
-                <h1 className={'text-4xl font-bold'}>Settings</h1>
-                <p className={'text-gray-400 text-lg'}>Manage your business and personal information and preferences.</p>
+                <h1 className={'text-4xl font-bold'}>{t("settings.title")}</h1>
+                <p className={'text-gray-400 text-lg'}>{t("settings.subtitle")}</p>
             </div>
             {isAdmin && <WhatsAppConnect/>}
             <div>
                 <Tabs defaultValue={isAdmin ? 'business-info' : 'personal-info'}>
                     <TabsList className={'w-full grid grid-cols-2'}>
-                        <TabsTrigger value={'business-info'} className={'cursor-pointer w-full'}>Business Information</TabsTrigger>
-                        <TabsTrigger value={'personal-info'} className={'cursor-pointer w-full'}>Personal Information</TabsTrigger>
+                        <TabsTrigger value={'business-info'} className={'cursor-pointer w-full'}>{t("settings.business")}</TabsTrigger>
+                        <TabsTrigger value={'personal-info'} className={'cursor-pointer w-full'}>{t("settings.personal")}</TabsTrigger>
                     </TabsList>
                     <TabsContent value={'business-info'}>
                         <Card>
                             <CardHeader className={'border-b'}>
-                                <CardTitle className={'text-2xl'}>Business Information</CardTitle>
-                                <CardDescription>Make sure your business information stays up to date.</CardDescription>
+                                <CardTitle className={'text-2xl'}>{t("settings.business")}</CardTitle>
+                                <CardDescription>{t("settings.businessHint")}</CardDescription>
                             </CardHeader>
                             <form onSubmit={form.handleSubmit(onSubmit)}>
                                 <CardContent className={'space-y-4 pb-6'}>
                                     {!isAdmin && (
                                         <p className="text-sm text-amber-600 font-medium">
-                                            You can view business information, but only admins can edit it.
+                                            {t("settings.viewOnly")}
                                         </p>
                                     )}
                                     <fieldset disabled={!isAdmin} className="space-y-4">
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'business-name'}>Business Name</Label>
+                                            <Label htmlFor={'business-name'}>{t("settings.businessName")}</Label>
                                             {form.formState.errors.business_name && (
                                                 <p className={'text-xs text-red-600'}>{form.formState.errors.business_name.message}</p>
                                             )}
-                                            <Input {...form.register("business_name")} placeholder={'Enter your business name'}/>
+                                            <Input {...form.register("business_name")} placeholder={t("settings.businessNamePh")}/>
                                         </div>
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'business-address'}>Address</Label>
+                                            <Label htmlFor={'business-address'}>{t("settings.address")}</Label>
                                             {form.formState.errors.business_address && (
                                                 <p className={'text-xs text-red-600'}>{form.formState.errors.business_address.message}</p>
                                             )}
-                                            <Input {...form.register("business_address")} placeholder={'Enter your business address'}/>
+                                            <Input {...form.register("business_address")} placeholder={t("settings.addressPh")}/>
                                         </div>
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'phone-number'}>Phone Number</Label>
+                                            <Label htmlFor={'phone-number'}>{t("settings.phone")}</Label>
                                             {form.formState.errors.business_phone_number && (
                                                 <p className={'text-xs text-red-600'}>{form.formState.errors.business_phone_number.message}</p>
                                             )}
-                                            <Input {...form.register("business_phone_number")} placeholder={'Enter your phone number'}/>
+                                            <Input {...form.register("business_phone_number")} placeholder={t("settings.phonePh")}/>
                                         </div>
                                         <div className={'grid grid-cols-1 md:grid-cols-2 gap-6'}>
                                             <div className={'space-y-2'}>
-                                                <Label htmlFor={'email-address'}>Email Address (Optional)</Label>
+                                                <Label htmlFor={'email-address'}>{t("settings.emailOptional")}</Label>
                                                 {form.formState.errors.business_email && (
                                                     <p className="text-xs text-red-600">{form.formState.errors.business_email.message}</p>
                                                 )}
-                                                <Input {...form.register("business_email")} placeholder={'Enter your email address'}/>
+                                                <Input {...form.register("business_email")} placeholder={t("settings.emailPh")}/>
                                             </div>
                                             <div className={'space-y-2'}>
-                                                <Label htmlFor={'gst-number'}>GST Number (Optional)</Label>
+                                                <Label htmlFor={'gst-number'}>{t("settings.gstOptional")}</Label>
                                                 {form.formState.errors.gst_number && (
                                                     <p className="text-xs text-red-600">{form.formState.errors.gst_number.message}</p>
                                                 )}
-                                                <Input {...form.register("gst_number")} placeholder={'Enter your gst number'}/>
+                                                <Input {...form.register("gst_number")} placeholder={t("settings.gstPh")}/>
                                             </div>
                                         </div>
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'upi-id'}>UPI ID</Label>
+                                            <Label htmlFor={'upi-id'}>{t("settings.upiId")}</Label>
                                             {form.formState.errors.upi_id && (
                                                 <p className="text-xs text-red-600">{form.formState.errors.upi_id.message}</p>
                                             )}
-                                            <Input {...form.register("upi_id")} placeholder={"Enter your UPI ID"}/>
+                                            <Input {...form.register("upi_id")} placeholder={t("settings.upiIdPh")}/>
                                         </div>
                                         <div className={'grid grid-cols-1 md:grid-cols-2 gap-6'}>
                                             <div className={'space-y-2'}>
-                                                <Label htmlFor={'tax-rate'}>Tax Rate (%)</Label>
+                                                <Label htmlFor={'tax-rate'}>{t("settings.taxRate")}</Label>
                                                 {form.formState.errors.tax_rate && (
                                                     <p className="text-xs text-red-600">{form.formState.errors.tax_rate.message}</p>
                                                 )}
@@ -273,7 +275,7 @@ export default function Settings() {
                                                     disabled={!isAdmin}
                                                 >
                                                     <SelectTrigger className="h-11 w-full">
-                                                        <SelectValue placeholder="Select Tax Rate" />
+                                                        <SelectValue placeholder={t("settings.taxRate")} />
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         {Array.from({ length: 101 }, (_, i) => i).map(num => (
@@ -285,7 +287,7 @@ export default function Settings() {
                                                 </Select>
                                             </div>
                                             <div className={'space-y-2'}>
-                                                <Label htmlFor={'shipping-rate'}>Shipping Rate (%)</Label>
+                                                <Label htmlFor={'shipping-rate'}>{t("settings.shippingRate")}</Label>
                                                 {form.formState.errors.shipping_rate && (
                                                     <p className="text-xs text-red-600">{form.formState.errors.shipping_rate.message}</p>
                                                 )}
@@ -295,7 +297,7 @@ export default function Settings() {
                                                     disabled={!isAdmin}
                                                 >
                                                     <SelectTrigger className="h-11 w-full">
-                                                        <SelectValue placeholder="Select Shipping Rate" />
+                                                        <SelectValue placeholder={t("settings.shippingRate")} />
                                                     </SelectTrigger>
                                                     <SelectContent>
                                                         {Array.from({ length: 101 }, (_, i) => i).map(num => (
@@ -310,11 +312,11 @@ export default function Settings() {
                                         {form.formState.errors.upi_qr_image && (
                                             <p className={'text-xs text-red-600'}>{form.formState.errors.upi_qr_image.message}</p>
                                         )}
-                                        <UpiQR label={'Upload UPI QR Code'} value={form.watch('upi_qr_image')} disabled={!isAdmin} onChange={(file) => form.setValue("upi_qr_image", file)}/>
+                                        <UpiQR label={t("settings.upiQr")} previewAlt={t("settings.upiQr")} value={form.watch('upi_qr_image')} disabled={!isAdmin} onChange={(file) => form.setValue("upi_qr_image", file)}/>
                                     </fieldset>
                                 </CardContent>
                                 <CardFooter className={'border-t'}>
-                                    <MainButton type={"submit"} loading={businessMutation.isPending} disabled={!isAdmin || businessMutation.isPending} content={isEdit ? "Update Business" : "Save Business"}/>
+                                    <MainButton type={"submit"} loading={businessMutation.isPending} disabled={!isAdmin || businessMutation.isPending} content={t("common.save")}/>
                                 </CardFooter>
                             </form>
                         </Card>
@@ -322,41 +324,41 @@ export default function Settings() {
                     <TabsContent value={'personal-info'}>
                         <Card>
                             <CardHeader className={'border-b'}>
-                                <CardTitle className={'text-2xl'}>Personal Information</CardTitle>
-                                <CardDescription>Make sure your personal information stays up to date.</CardDescription>
+                                <CardTitle className={'text-2xl'}>{t("settings.personal")}</CardTitle>
+                                <CardDescription>{t("settings.personalHint")}</CardDescription>
                             </CardHeader>
                             <form onSubmit={personalInfoForm.handleSubmit(onProfileSubmit)}>
                                 <CardContent className={'space-y-4'}>
                                     {personalInfoForm.formState.errors.profile_picture && (
                                         <p className={'text-xs text-red-600'}>{personalInfoForm.formState.errors.profile_picture.message}</p>
                                     )}
-                                    <ProfileAvatarUpload label={'Upload profile picture'} value={personalInfoForm.watch('profile_picture')} onChange={(file) => personalInfoForm.setValue("profile_picture", file)}/>
+                                    <ProfileAvatarUpload label={t("settings.photo")} uploadText={t("settings.upload")} value={personalInfoForm.watch('profile_picture')} onChange={(file) => personalInfoForm.setValue("profile_picture", file)}/>
                                     <div className={'space-y-2'}>
-                                        <Label htmlFor={'name'}>Name</Label>
+                                        <Label htmlFor={'name'}>{t("settings.name")}</Label>
                                         {personalInfoForm.formState.errors.name && (
                                             <p className="text-xs text-red-600">{personalInfoForm.formState.errors.name.message}</p>
                                         )}
-                                        <Input {...personalInfoForm.register("name")} placeholder={'Enter your name'}/>
+                                        <Input {...personalInfoForm.register("name")} placeholder={t("settings.namePh")}/>
                                     </div>
                                     <div className={'grid grid-cols-1 md:grid-cols-2 gap-6 mb-6'}>
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'phone-number'}>Phone Number</Label>
+                                            <Label htmlFor={'phone-number'}>{t("settings.phone")}</Label>
                                             {personalInfoForm.formState.errors.phone_number && (
                                                 <p className={'text-xs text-red-600'}>{personalInfoForm.formState.errors.phone_number.message}</p>
                                             )}
-                                            <Input {...personalInfoForm.register("phone_number")} placeholder={'Enter your phone number'}/>
+                                            <Input {...personalInfoForm.register("phone_number")} placeholder={t("settings.phonePh")}/>
                                         </div>
                                         <div className={'space-y-2'}>
-                                            <Label htmlFor={'email'}>Email Address (Optional)</Label>
+                                            <Label htmlFor={'email'}>{t("settings.emailOptional")}</Label>
                                             {personalInfoForm.formState.errors.email && (
                                                 <p className="text-xs text-red-600">{personalInfoForm.formState.errors.email.message}</p>
                                             )}
-                                            <Input {...personalInfoForm.register("email")} placeholder={'Enter your Email Address'}/>
+                                            <Input {...personalInfoForm.register("email")} placeholder={t("settings.emailPh")}/>
                                         </div>
                                     </div>
                                 </CardContent>
                                 <CardFooter className={'border-t'}>
-                                    <MainButton type={'submit'} loading={profileMutation.isPending} content={'Save Changes'}/>
+                                    <MainButton type={'submit'} loading={profileMutation.isPending} content={t("common.save")}/>
                                 </CardFooter>
                             </form>
                         </Card>

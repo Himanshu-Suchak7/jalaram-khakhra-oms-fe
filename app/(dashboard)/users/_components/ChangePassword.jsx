@@ -9,6 +9,7 @@ import {useMutation} from "@tanstack/react-query";
 import {adminChangePassword} from "@/lib/user";
 import {useAuth} from "@/lib/auth-context";
 import {toast} from "sonner";
+import {useT} from "@/lib/i18n";
 import { Eye, EyeOff } from "@/components/icons";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ const changePasswordSchema = z.object({
 });
 
 export default function ChangePassword({open, onOpenChange, user}) {
+    const t = useT();
     const {accessToken} = useAuth();
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -41,12 +43,12 @@ export default function ChangePassword({open, onOpenChange, user}) {
     const mutation = useMutation({
         mutationFn: (data) => adminChangePassword(accessToken, user.id, data.password),
         onSuccess: () => {
-            toast.success("Password changed successfully");
+            toast.success(t("users.pwChanged"));
             reset();
             onOpenChange(false);
         },
         onError: (error) => {
-            toast.error(error.message || "Failed to change password");
+            toast.error(error.message || t("users.pwFailed"));
         }
     });
 
@@ -61,23 +63,23 @@ export default function ChangePassword({open, onOpenChange, user}) {
         }}>
             <DialogContent className="sm:max-w-[425px] rounded-2xl">
                 <DialogHeader>
-                    <DialogTitle className="text-2xl font-bold">Change Password</DialogTitle>
+                    <DialogTitle className="text-2xl font-bold">{t("users.changePw")}</DialogTitle>
                     {user && <p className="text-sm text-muted-foreground">Updating password for <b>{user.name}</b></p>}
                 </DialogHeader>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">
                     <div className="space-y-4">
                         <div className="space-y-2">
-                            <Label htmlFor="password">New Password</Label>
+                            <Label htmlFor="password">{t("users.newPw")}</Label>
                             <div className="relative">
                                 <Input 
                                     {...register("password")}
                                     type={showPassword ? "text" : "password"} 
-                                    placeholder="Enter new password"
+                                    placeholder={t("users.newPw")}
                                     className={cn("pr-10", errors.password && "border-red-500")}
                                 />
                                 <button
                                     type="button"
-                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    aria-label={showPassword ? t("users.hidePw") : t("users.showPw")}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                     onClick={() => setShowPassword((s) => !s)}
                                 >
@@ -87,17 +89,17 @@ export default function ChangePassword({open, onOpenChange, user}) {
                             {errors.password && <p className="text-xs text-red-500">{errors.password.message}</p>}
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="confirmPassword">Confirm Password</Label>
+                            <Label htmlFor="confirmPassword">{t("users.confirmPw")}</Label>
                             <div className="relative">
                                 <Input 
                                     {...register("confirmPassword")}
                                     type={showConfirmPassword ? "text" : "password"} 
-                                    placeholder="Confirm new password"
+                                    placeholder={t("users.confirmPw")}
                                     className={cn("pr-10", errors.confirmPassword && "border-red-500")}
                                 />
                                 <button
                                     type="button"
-                                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                                    aria-label={showConfirmPassword ? t("users.hidePw") : t("users.showPw")}
                                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                                     onClick={() => setShowConfirmPassword((s) => !s)}
                                 >
@@ -110,7 +112,7 @@ export default function ChangePassword({open, onOpenChange, user}) {
                     <DialogFooter className="pt-4 border-t">
                         <MainButton 
                             type="submit"
-                            content={mutation.isPending ? "Updating..." : "Change Password"} 
+                            content={t("users.changePw")} 
                             loading={mutation.isPending}
                             className="w-full"
                         />

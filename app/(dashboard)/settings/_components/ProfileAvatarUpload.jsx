@@ -8,6 +8,7 @@ export default function ProfileAvatarUpload({
                                                 value,
                                                 onChange,
                                                 label = "Upload profile picture",
+                                                uploadText = "Upload",
                                                 size = 120,
                                             }) {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
@@ -66,7 +67,7 @@ export default function ProfileAvatarUpload({
                 ) : (
                     <div className="flex flex-col items-center justify-center text-gray-400">
                         <Plus className="w-6 h-6 mb-1"/>
-                        <span className="text-xs">Upload</span>
+                        <span className="text-xs">{uploadText}</span>
                     </div>
                 )}
             </div>

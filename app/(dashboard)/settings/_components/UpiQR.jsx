@@ -2,7 +2,7 @@ import {useDropzone} from "react-dropzone";
 import {cn} from "@/lib/utils";
 import Image from "next/image";
 
-export default function UpiQR({value, onChange, label = 'Upload UPI QR Code', disabled = false}) {
+export default function UpiQR({value, onChange, label = 'Upload UPI QR Code', previewAlt = 'UPI QR', disabled = false}) {
     const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL
     const {getRootProps, getInputProps} = useDropzone({
         accept: {"image/*": []},
@@ -39,7 +39,7 @@ export default function UpiQR({value, onChange, label = 'Upload UPI QR Code', di
                     <div className="relative w-40 h-40">
                         <img
                             src={previewUrl}
-                            alt="Preview Image"
+                            alt={previewAlt}
                             className="w-40 h-40 object-contain rounded"
                         />
                     </div>
