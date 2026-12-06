@@ -8,6 +8,8 @@ const RUPEE = "\u20B9";
 export default function InvoiceDocument({ data }) {
     if (!data) return null;
     const money = (value) => Number(value || 0).toLocaleString("en-IN");
+    // "summary": pending order, no bill number yet. Older backends send no "document": a bill.
+    const isSummary = data.document === "summary";
 
     return (
         <div id="invoice-root">
@@ -20,9 +22,20 @@ export default function InvoiceDocument({ data }) {
                         <p className={'text-muted-foreground'}>UPI: {data.business.upi_id}</p>
                     </div>
                     <div className="sm:text-right">
-                        <h2 className={'text-2xl font-bold mb-1'}>INVOICE</h2>
-                        <p className={'text-muted-foreground'}>Invoice Number: {data.invoice_number}</p>
-                        <p className={'text-muted-foreground'}>Invoice Date: {data.invoice_date}</p>
+                        {isSummary ? (
+                            <>
+                                <h2 className={'text-2xl font-bold mb-1'}>ORDER SUMMARY</h2>
+                                <p className={'text-muted-foreground'}>Order Number: {data.order_number}</p>
+                                <p className={'text-muted-foreground'}>Order Date: {data.invoice_date}</p>
+                                <p className={'text-sm text-muted-foreground'}>Not a bill. The bill is issued on delivery.</p>
+                            </>
+                        ) : (
+                            <>
+                                <h2 className={'text-2xl font-bold mb-1'}>INVOICE</h2>
+                                <p className={'text-muted-foreground'}>Invoice Number: {data.invoice_number}</p>
+                                <p className={'text-muted-foreground'}>Invoice Date: {data.invoice_date}</p>
+                            </>
+                        )}
                     </div>
                 </CardHeader>
                 <div className={'p-4 pt-6 sm:p-6 sm:pt-8 border-b'}>

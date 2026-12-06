@@ -322,7 +322,9 @@
     "wa.sendFailed::Bill not sent: {reason}": "બિલ નથી મોકલાયું: {reason}",
     "wa.fromShop::Goes from shop number {phone}": "દુકાન નંબર {phone} થી જાય છે",
     "wa.fromMyPhone::Send from my phone": "મારા ફોનથી મોકલો",
-    "wa.sentBy::Sent by {name}": "{name} એ મોકલ્યું"
+    "wa.sentBy::Sent by {name}": "{name} એ મોકલ્યું",
+    "newOrder.locked.notes::Delivered: the bill is issued, so only the note can be changed.": "ડિલિવર્ડ: બિલ નીકળી ગયું છે, એટલે ખાલી નોટ જ બદલી શકાય.",
+    "newOrder.locked.limited::Money received: products can't be changed.": "પૈસા મળી ગયા: પ્રોડક્ટ બદલી નહીં શકાય."
   },
   "hi": {
     "nav.home::Home": "होम",
@@ -646,6 +648,8 @@
     "wa.sendFailed::Bill not sent: {reason}": "बिल नहीं गया: {reason}",
     "wa.fromShop::Goes from shop number {phone}": "{phone} दुकान नंबर से जाएगा",
     "wa.fromMyPhone::Send from my phone": "मेरे फोन से भेजो",
-    "wa.sentBy::Sent by {name}": "{name} ने भेजा"
+    "wa.sentBy::Sent by {name}": "{name} ने भेजा",
+    "newOrder.locked.notes::Delivered: the bill is issued, so only the note can be changed.": "डिलीवर हो गया: बिल निकल गया है, इसलिए सिर्फ नोट बदला जा सकता है।",
+    "newOrder.locked.limited::Money received: products can't be changed.": "पैसा मिल गया: प्रोडक्ट्स बदले नहीं जा सकते।"
   }
 }

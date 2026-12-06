@@ -29,10 +29,9 @@ const DEFAULT_NOTE = "Thank You for your Business!";
 function editModeFor(order) {
     if (!order) return "full";
     const os = normStatus(order.order_status);
-    const ps = normStatus(order.payment_status);
     if (os === "CANCELLED") return "none";
-    if (os === "FULFILLED" && ps === "PAID") return "notes_only";
-    if (os === "FULFILLED" || Number(order.amount_paid || 0) > 0) return "limited";
+    if (os === "FULFILLED") return "notes_only"; // bill issued at delivery: frozen
+    if (Number(order.amount_paid || 0) > 0) return "limited";
     return "full";
 }
 
