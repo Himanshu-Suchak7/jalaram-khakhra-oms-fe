@@ -96,7 +96,7 @@ export default function OrderPage({params}) {
 
     const {data, isLoading, isError} = useOrder(id);
     const {data: invoice} = useInvoice(id);
-    // Make the PDF as soon as the order opens, so tapping "Send" can open the share menu
+    // Delivered order: make the PDF as soon as it opens, so tapping "Send" can open the share menu
     // instantly (phones refuse to open it if we first wait for the download).
     const waStatus = useWhatsAppStatus();
     const sendBill = useSendBill(id);
@@ -104,7 +104,8 @@ export default function OrderPage({params}) {
         queryKey: ["invoice", id, "pdf"],
         queryFn: () => fetchInvoicePdf(id),
         staleTime: 5 * 60 * 1000,
-        enabled: !!data?.order,
+        // Only delivered orders have a real bill; pending ones make it on tap (no wasted renders).
+        enabled: normStatus(data?.order?.order_status) === "FULFILLED",
     });
     const markDelivered = useMarkDelivered();
     const cancelOrder = useCancelOrder();

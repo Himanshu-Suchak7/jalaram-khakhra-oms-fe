@@ -22,6 +22,8 @@ import {flushSync} from "react-dom";
 import {cn} from "@/lib/utils";
 import {motion} from "@/components/motion";
 import {haptic} from "@/lib/haptics";
+import {useQueryClient} from "@tanstack/react-query";
+import {clearSavedQueryCache} from "@/lib/query-cache";
 import {logout} from "@/lib/auth";
 import {useAuth} from "@/lib/auth-context";
 import {LanguageSegmented} from "@/components/LanguageSwitch";
@@ -132,6 +134,7 @@ export function AppSidebar() {
     const router = useRouter();
     const {user, setAccessToken, setUser} = useAuth();
     const {isMobile, openMobile, setOpenMobile} = useSidebar();
+    const queryClient = useQueryClient();
     const items = visibleNavItems(user);
 
     // Close the phone sheet after navigating.
@@ -148,6 +151,8 @@ export function AppSidebar() {
         }
         localStorage.removeItem("access_token");
         localStorage.removeItem("refresh_token");
+        clearSavedQueryCache();
+        queryClient.clear(); // drop everything in memory too: the next person starts clean
         setAccessToken(null);
         setUser(null);
         router.push("/login");
