@@ -13,8 +13,7 @@ feedback. On laptops it shows a sidebar.
 
 - **ગુજરાતી, हिंदी, English.** Switch from the language button at the top of the phone screen,
   in the sidebar, or on the login page. The choice is remembered on that device.
-- Every screen except **Settings** and **Users** is translated. Those two are still English;
-  they are on the [roadmap](./ROADMAP.md).
+- Every screen is translated, including Settings and Users.
 - Numbers and money always use Indian formatting (₹1,23,456).
 
 ## 2. Login
