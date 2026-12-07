@@ -125,7 +125,25 @@ There are two ways to send a bill. The app picks the right one automatically.
 > Use Shop WhatsApp only for bills to real customers, one at a time. Never send bulk
 > messages: WhatsApp can block numbers that look like spam.
 
-## 9. Small things that make it feel native
+## 9. Product catalogue
+
+For when a customer asks "what items do you have?".
+
+- **Home → Send catalogue** (also on each customer's khata page, with the number filled in).
+- Type a mobile number or start typing a customer's name and pick them. Tap **Send on
+  WhatsApp**: the catalogue PDF goes from the shop number with a short message asking them
+  to reply for rates. Without Shop WhatsApp, **Share from my phone** opens the share menu.
+- **See catalogue** opens the PDF first.
+- The PDF is in English and has **no prices and no stock**: a cover, every product with a big
+  photo, its name and a short line about it, grouped by type (Khakhra, Spring Chakri,
+  Mathiya & Puri, Patra, Candy Chikki), pack sizes, Bestseller/New tags, and a WhatsApp QR
+  on every page.
+- It is made fresh from the products list, and only re-made when a product, photo or the
+  business details change. Otherwise the saved copy is sent instantly.
+- The same number can get it at most once every 10 minutes (protects the shop number).
+- The customer's khata shows when it was last sent and by whom.
+
+## 10. Small things that make it feel native
 
 - Vibration on taps, success and errors (on phones that support it).
 - Sliding highlights in the bottom bar, sidebar, tabs and filters, and spring animations
