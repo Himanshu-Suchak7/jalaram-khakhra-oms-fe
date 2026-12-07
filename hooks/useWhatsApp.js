@@ -1,6 +1,6 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
-import {connectWhatsApp, getWhatsAppStatus, logoutWhatsApp, pairWhatsApp, sendBillOnWhatsApp} from "@/lib/whatsapp";
+import {connectWhatsApp, getWhatsAppStatus, logoutWhatsApp, pairWhatsApp, sendBillOnWhatsApp, sendCatalogueOnWhatsApp} from "@/lib/whatsapp";
 import {haptic} from "@/lib/haptics";
 
 const BUSY = new Set(["qr", "connecting"]);
@@ -41,6 +41,22 @@ export const useSendBill = (orderId) => {
         onError: () => {
             haptic("error");
             qc.invalidateQueries({queryKey: ["order", orderId]});
+            qc.invalidateQueries({queryKey: ["whatsapp-status"]});
+        },
+    });
+};
+
+/** Send the catalogue from the shop number. Khata pages refresh to show "Catalogue sent". */
+export const useSendCatalogue = () => {
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: (phone) => sendCatalogueOnWhatsApp(phone),
+        onSuccess: () => {
+            haptic("success");
+            qc.invalidateQueries({queryKey: ["customer"]});
+        },
+        onError: () => {
+            haptic("error");
             qc.invalidateQueries({queryKey: ["whatsapp-status"]});
         },
     });

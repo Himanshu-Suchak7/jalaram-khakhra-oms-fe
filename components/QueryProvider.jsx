@@ -28,7 +28,7 @@ export default function QueryProvider({children}) {
     }));
 
     // The PDF page is printed by a headless browser: no saved data there.
-    if (pathname === "/invoice-pdf") {
+    if (pathname === "/invoice-pdf" || pathname === "/catalogue-pdf") {
         return <PersistQueryClientProvider client={queryClient} persistOptions={{persister, maxAge: 0}}>{children}</PersistQueryClientProvider>;
     }
 

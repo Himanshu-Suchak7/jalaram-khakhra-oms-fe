@@ -1,8 +1,10 @@
 'use client'
 
-import {useMemo} from "react";
+import {useMemo, useState} from "react";
 import Link from "next/link";
-import {AlertTriangle, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
+import {AlertTriangle, BookOpen, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
+import CatalogueSheet from "@/components/catalogue/CatalogueSheet";
+import {useWhatsAppStatus} from "@/hooks/useWhatsApp";
 import {Skeleton} from "@/components/ui/skeleton";
 import dynamic from "next/dynamic";
 import {AnimatedNumber, FadeInItem} from "@/components/motion";
@@ -53,6 +55,10 @@ function Card({title, aside, children, className}) {
 
 export default function Home() {
     const t = useT();
+    const [catalogueOpen, setCatalogueOpen] = useState(false);
+    // Wakes the shop WhatsApp service (Render free plan sleeps when idle) as soon as the
+    // app opens, so it is ready by the time a bill or catalogue is sent.
+    useWhatsAppStatus();
     const {lang} = useLanguage();
     const locale = LOCALES[lang] || "en-IN";
 
@@ -156,7 +162,14 @@ export default function Home() {
                         subtitle={t("home.tile.stockSub")}
                         value={products.isLoading ? "–" : <AnimatedNumber value={stock.count}/>}
                     />
+                    <ListRow
+                        onClick={() => setCatalogueOpen(true)}
+                        leading={<span className="flex h-9 w-9 items-center justify-center icon-chip rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><BookOpen className="icon-wiggle h-[18px] w-[18px]"/></span>}
+                        title={t("catalogue.title")}
+                        subtitle={t("catalogue.homeSub")}
+                    />
                 </InsetList>
+                <CatalogueSheet open={catalogueOpen} onOpenChange={setCatalogueOpen}/>
             </FadeInItem>
 
             {/* Charts */}

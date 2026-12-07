@@ -45,6 +45,7 @@ export {
     LuCalendarDays as CalendarDays,
     LuBadgeIndianRupee as BadgeIndianRupee, LuBadgeCheck as BadgeCheck,
     LuDownload as Download, LuShare2 as Share2, LuPrinter as Printer,
+    LuBookOpen as BookOpen, LuSend as Send,
     LuLanguages as Languages, LuSun as SunIcon, LuCalendar as Calendar,
     LuKeyRound as KeyRound, LuEllipsisVertical as MoreVertical, LuRefreshCcw as RefreshCcw,
     LuShieldCheck as ShieldCheck, LuUser as User,

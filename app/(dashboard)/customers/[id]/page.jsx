@@ -3,16 +3,18 @@
 import {use, useMemo, useState} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {ArrowLeft, WhatsApp, Pencil, Phone, Plus} from "@/components/icons";
+import {ArrowLeft, BookOpen, WhatsApp, Pencil, Phone, Plus} from "@/components/icons";
+import CatalogueSheet from "@/components/catalogue/CatalogueSheet";
+import {InsetList, ListRow} from "@/components/premium";
 import {Skeleton} from "@/components/ui/skeleton";
 import OrderCard from "@/components/orders/OrderCard";
 import CustomerSheet from "@/components/customers/CustomerSheet";
 import {useOrderQuickActions} from "@/components/orders/useOrderQuickActions";
 import {useCustomer, useOrders} from "@/hooks/useOrders";
 import {useAuth} from "@/lib/auth-context";
-import {useT} from "@/lib/i18n";
+import {useLanguage, useT} from "@/lib/i18n";
 import {formatRupees} from "@/lib/stock";
-import {telLink, whatsAppLink} from "@/lib/format";
+import {formatDate, telLink, whatsAppLink} from "@/lib/format";
 import {NEW_ORDER_HREF} from "@/lib/nav";
 import {AnimatedNumber, FadeInItem} from "@/components/motion";
 
@@ -37,6 +39,8 @@ export default function CustomerPage({params}) {
     const {data: ordersData, isLoading: ordersLoading} = useOrders({customer_id: id});
     const orders = useMemo(() => ordersData?.data ?? [], [ordersData]);
     const [editOpen, setEditOpen] = useState(false);
+    const [catalogueOpen, setCatalogueOpen] = useState(false);
+    const {lang} = useLanguage();
     const qa = useOrderQuickActions();
 
     if (isLoading) {
@@ -105,6 +109,27 @@ export default function CustomerPage({params}) {
                     <WhatsApp className="h-5 w-5"/> {t("customers.whatsapp")}
                 </a>
             </div>
+
+            {/* Catalogue: send it, and see when it was last sent */}
+            <InsetList>
+                <ListRow
+                    onClick={() => setCatalogueOpen(true)}
+                    leading={<span className="flex h-9 w-9 items-center justify-center icon-chip rounded-xl bg-emerald-500/12 text-emerald-600 dark:text-emerald-400"><BookOpen className="icon-wiggle h-[18px] w-[18px]"/></span>}
+                    title={t("catalogue.title")}
+                    subtitle={customer.catalogue_sent.length
+                        ? t("catalogue.lastSent", {
+                            date: formatDate(customer.catalogue_sent[0].at, lang),
+                            by: customer.catalogue_sent[0].sent_by_name || "",
+                        })
+                        : t("catalogue.neverSent")}
+                />
+            </InsetList>
+            <CatalogueSheet
+                open={catalogueOpen}
+                onOpenChange={setCatalogueOpen}
+                initialPhone={customer.phone_number}
+                initialName={customer.name}
+            />
 
             <section className="space-y-3">
                 <h2 className="text-xl font-bold">{t("customers.ordersTitle")}</h2>
