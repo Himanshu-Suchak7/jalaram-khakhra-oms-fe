@@ -154,7 +154,7 @@ export default function ProfitPage() {
                         <InsetList>
                             {shownProducts.map((r) => (
                                 <ListRow key={r.product_id} title={r.product_name}
-                                         subtitle={t("profit.soldLine", {qty: formatKg(r.quantity_sold_kg), sales: formatRupees(r.revenue)})}
+                                         subtitle={t("profit.soldLine", {qty: formatKg(r.quantity_sold_kg), sales: formatRupees(r.revenue), unit: r.unit})}
                                          value={formatRupees(r.profit)}
                                          valueCaption={r.margin_percent == null ? null : t("profit.margin", {pct: r.margin_percent})}/>
                             ))}

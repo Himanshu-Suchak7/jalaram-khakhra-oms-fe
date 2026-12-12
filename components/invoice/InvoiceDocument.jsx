@@ -54,8 +54,8 @@ export default function InvoiceDocument({ data }) {
                             <TableHeader>
                                 <TableRow className={'text-lg'}>
                                     <TableHead>PRODUCT</TableHead>
-                                    <TableHead className="text-right">QTY (KG)</TableHead>
-                                    <TableHead className="text-right">PRICE/KG</TableHead>
+                                    <TableHead className="text-right">QTY</TableHead>
+                                    <TableHead className="text-right">PRICE</TableHead>
                                     <TableHead className="text-right">TOTAL</TableHead>
                                 </TableRow>
                             </TableHeader>
@@ -63,8 +63,8 @@ export default function InvoiceDocument({ data }) {
                                 {data.items.map((item, idx) => (
                                     <TableRow key={idx}>
                                         <TableCell>{item.product_name}</TableCell>
-                                        <TableCell className="text-right">{item.quantity_kg.toFixed(2)}</TableCell>
-                                        <TableCell className="text-right">{RUPEE} {money(item.price_per_kg)}</TableCell>
+                                        <TableCell className="text-right">{item.quantity_kg.toFixed(2)} {item.unit || "kg"}</TableCell>
+                                        <TableCell className="text-right">{RUPEE} {money(item.price_per_kg)}/{item.unit || "kg"}</TableCell>
                                         <TableCell className="text-right font-medium">{RUPEE} {money(item.line_total)}</TableCell>
                                     </TableRow>
                                 ))}

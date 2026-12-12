@@ -325,7 +325,7 @@ export default function OrderPage({params}) {
                             <div className="min-w-0 flex-1">
                                 <p className="line-clamp-2 break-words text-base font-semibold leading-snug">{item.product_name}</p>
                                 <p className="text-sm tabular-nums text-muted-foreground">
-                                    {formatKg(item.quantity_kg)} {t("common.kg")} × {formatRupees(item.price_per_kg)}
+                                    {formatKg(item.quantity_kg)} {t("common.kg", {unit: item.unit})} × {formatRupees(item.price_per_kg)}
                                 </p>
                             </div>
                             <p className="shrink-0 text-base font-bold tabular-nums">{formatRupees(item.line_total)}</p>

@@ -58,8 +58,21 @@ export function useLanguage() {
     return useContext(LanguageContext);
 }
 
+// Product units in each language. Units not listed show as typed ("tin", "jar", ...).
+const KG_WORD = {gu: "કિલો", hi: "किलो"};
+const UNIT_WORDS = {
+    gu: {kg: "કિલો", piece: "નંગ", pieces: "નંગ", pcs: "નંગ", packet: "પેકેટ", box: "બોક્સ", dozen: "ડઝન", gram: "ગ્રામ", litre: "લિટર", liter: "લિટર"},
+    hi: {kg: "किलो", piece: "नग", pieces: "नग", pcs: "नग", packet: "पैकेट", box: "बॉक्स", dozen: "दर्जन", gram: "ग्राम", litre: "लीटर", liter: "लीटर"},
+};
+
+export function unitName(lang, unit) {
+    const u = String(unit || "kg").toLowerCase();
+    return UNIT_WORDS[lang]?.[u] ?? u;
+}
+
 /**
  * Returns t(key, vars). Example: t("stock.addButton", {qty: 5}) -> "Add 5 kg".
+ * vars.unit swaps the "kg" in the text for that unit: t("stock.addButton", {qty: 5, unit: "piece"}) -> "Add 5 piece".
  */
 export function useT() {
     const {lang} = useContext(LanguageContext);
@@ -67,7 +80,13 @@ export function useT() {
         let text = DICTIONARIES[lang]?.[key] ?? en[key] ?? key;
         if (vars) {
             for (const [k, v] of Object.entries(vars)) {
-                text = text.replaceAll(`{${k}}`, String(v));
+                if (k !== "unit") text = text.replaceAll(`{${k}}`, String(v));
+            }
+            const unit = String(vars.unit || "kg").toLowerCase();
+            if (unit !== "kg") {
+                const label = unitName(lang, unit);
+                text = text.replace(/\bkg\b/g, label);
+                if (KG_WORD[lang]) text = text.replaceAll(KG_WORD[lang], label);
             }
         }
         return text;

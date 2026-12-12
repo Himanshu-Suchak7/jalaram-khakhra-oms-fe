@@ -72,8 +72,8 @@ export default function StockSheet({open, onOpenChange, item, mode}) {
                 >
                     {isAdd ? <Plus className="h-6 w-6"/> : <Minus className="h-6 w-6"/>}
                     {amount > 0
-                        ? (isAdd ? t("stock.addButton", {qty: formatKg(amount)}) : t("stock.removeButton", {qty: formatKg(amount)}))
-                        : t("stock.enterQty")}
+                        ? (isAdd ? t("stock.addButton", {qty: formatKg(amount), unit: item.unit}) : t("stock.removeButton", {qty: formatKg(amount), unit: item.unit}))
+                        : t("stock.enterQty", {unit: item.unit})}
                 </Button>
             }
         >
@@ -82,7 +82,7 @@ export default function StockSheet({open, onOpenChange, item, mode}) {
                 <div className="flex items-center justify-between gap-2 rounded-2xl bg-muted/60 px-4 py-3">
                     <div className="min-w-0">
                         <p className="text-sm font-medium text-muted-foreground">{t("stock.current")}</p>
-                        <p className="text-2xl font-bold tabular-nums">{formatKg(current)} <span className="text-base font-semibold">{t("common.kg")}</span></p>
+                        <p className="text-2xl font-bold tabular-nums">{formatKg(current)} <span className="text-base font-semibold">{t("common.kg", {unit: item.unit})}</span></p>
                     </div>
                     <ArrowRight className="h-6 w-6 shrink-0 text-muted-foreground"/>
                     <div className="min-w-0 text-right">
@@ -90,14 +90,14 @@ export default function StockSheet({open, onOpenChange, item, mode}) {
                         <p className={cn("text-2xl font-bold tabular-nums",
                             amount > 0 && (isAdd ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"),
                             tooMuch && "text-muted-foreground line-through")}>
-                            {formatKg(after)} <span className="text-base font-semibold">{t("common.kg")}</span>
+                            {formatKg(after)} <span className="text-base font-semibold">{t("common.kg", {unit: item.unit})}</span>
                         </p>
                     </div>
                 </div>
 
                 {/* Amount */}
                 <div className="space-y-2">
-                    <label htmlFor="stock-qty" className="text-base font-semibold">{t("stock.howMuch")}</label>
+                    <label htmlFor="stock-qty" className="text-base font-semibold">{t("stock.howMuch", {unit: item.unit})}</label>
                     <div className="relative">
                         <input
                             id="stock-qty"
@@ -119,12 +119,12 @@ export default function StockSheet({open, onOpenChange, item, mode}) {
                             )}
                         />
                         <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-muted-foreground">
-                            {t("common.kg")}
+                            {t("common.kg", {unit: item.unit})}
                         </span>
                     </div>
                     {tooMuch && (
                         <p className="text-base font-semibold text-red-600 dark:text-red-400">
-                            {t("stock.tooMuch", {max: formatKg(maxRemove)})}
+                            {t("stock.tooMuch", {max: formatKg(maxRemove), unit: item.unit})}
                         </p>
                     )}
                 </div>

@@ -111,7 +111,7 @@ function CustomerPicker({onPick}) {
     );
 }
 
-function Stepper({value, onChange, max}) {
+function Stepper({value, onChange, max, unit}) {
     const t = useT();
     const num = Number(value) || 0;
     const step = (d) => { haptic("tap"); onChange(String(round2(Math.max(0, num + d)))); };
@@ -131,13 +131,13 @@ function Stepper({value, onChange, max}) {
                         if (QTY_RE.test(v)) onChange(v);
                     }}
                     onFocus={(e) => e.target.select()}
-                    aria-label={t("common.kg")}
+                    aria-label={t("common.kg", {unit})}
                     className={cn(
                         "h-12 w-full rounded-xl border-2 bg-background pr-9 text-center text-xl font-bold tabular-nums outline-none focus:border-blue-500",
                         max !== undefined && num > max ? "border-orange-500" : "border-input"
                     )}
                 />
-                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">{t("common.kg")}</span>
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">{t("common.kg", {unit})}</span>
             </div>
             <button type="button" onClick={() => step(1)} aria-label="+1"
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white hover:bg-blue-700 active:scale-95">
@@ -360,7 +360,7 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
                             <li key={idx} className="flex items-center justify-between gap-3 px-4 py-3">
                                 <div className="min-w-0">
                                     <p className="break-words text-base font-semibold">{i.product_name}</p>
-                                    <p className="text-sm tabular-nums text-muted-foreground">{formatKg(i.quantity_kg)} {t("common.kg")} × {formatRupees(i.price_per_kg)}</p>
+                                    <p className="text-sm tabular-nums text-muted-foreground">{formatKg(i.quantity_kg)} {t("common.kg", {unit: i.unit})} × {formatRupees(i.price_per_kg)}</p>
                                 </div>
                                 <p className="shrink-0 font-bold tabular-nums">{formatRupees(i.line_total)}</p>
                             </li>
@@ -393,10 +393,10 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
                                                     <X className="h-5 w-5"/>
                                                 </button>
                                             </div>
-                                            <Stepper value={l.qty} max={stock} onChange={(v) => setLine(pid, {qty: v})}/>
+                                            <Stepper value={l.qty} max={stock} unit={p?.unit} onChange={(v) => setLine(pid, {qty: v})}/>
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                                                    {t("newOrder.price")}
+                                                    {t("newOrder.price", {unit: p?.unit})}
                                                     <input
                                                         type="text"
                                                         inputMode="decimal"
@@ -412,7 +412,7 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
                                             </div>
                                             {qty > stock && (
                                                 <p className="text-sm font-semibold text-orange-600 dark:text-orange-400">
-                                                    {t("newOrder.maxStock", {qty: formatKg(stock)})}
+                                                    {t("newOrder.maxStock", {qty: formatKg(stock), unit: p?.unit})}
                                                 </p>
                                             )}
                                         </motion.div>
@@ -457,11 +457,11 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
                                             </div>
                                             <div className="flex flex-1 flex-col gap-0.5 p-2">
                                                 <p className="line-clamp-2 break-words text-sm font-bold leading-snug sm:text-base">{p.product_name}</p>
-                                                <p className="text-sm font-semibold tabular-nums">{formatRupees(p.price_per_kg)}{t("common.perKg")}</p>
+                                                <p className="text-sm font-semibold tabular-nums">{formatRupees(p.price_per_kg)}{t("common.perKg", {unit: p.unit})}</p>
                                                 <p className={cn("mt-auto text-xs font-semibold",
                                                     noCost ? "text-orange-600 dark:text-orange-400"
                                                         : stock <= 0 ? "text-red-600 dark:text-red-400" : "text-muted-foreground")}>
-                                                    {noCost ? t("newOrder.noCost") : stock <= 0 ? t("newOrder.finished") : t("newOrder.inStock", {qty: formatKg(stock)})}
+                                                    {noCost ? t("newOrder.noCost") : stock <= 0 ? t("newOrder.finished") : t("newOrder.inStock", {qty: formatKg(stock), unit: p.unit})}
                                                 </p>
                                             </div>
                                         </button>

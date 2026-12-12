@@ -49,14 +49,14 @@ function ProductCard({item, isAdmin, onAdd, onRemove, onEdit}) {
                 <div className="min-w-0 flex-1">
                     <h2 className="line-clamp-2 break-words text-lg font-bold leading-snug">{item.product_name}</h2>
                     <p className="text-base font-semibold text-blue-600 dark:text-blue-400">
-                        {formatRupees(item.price_per_kg)}<span className="text-sm font-medium text-muted-foreground">{t("common.perKg")}</span>
+                        {formatRupees(item.price_per_kg)}<span className="text-sm font-medium text-muted-foreground">{t("common.perKg", {unit: item.unit})}</span>
                     </p>
                 </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <p className={cn("text-2xl font-bold tabular-nums", stockColor)}>
-                    <AnimatedNumber value={item.stock_kg} format={formatKg}/> <span className="text-base font-semibold">{t("common.kg")}</span>
+                    <AnimatedNumber value={item.stock_kg} format={formatKg}/> <span className="text-base font-semibold">{t("common.kg", {unit: item.unit})}</span>
                 </p>
                 <StatusBadge status={status} type="inventory"/>
             </div>

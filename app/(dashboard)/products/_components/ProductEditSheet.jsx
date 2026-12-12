@@ -1,8 +1,8 @@
 "use client";
 
 import {useEffect, useMemo, useRef, useState} from "react";
-import {Camera, Trash2} from "@/components/icons";
-import {useMutation, useQueryClient} from "@tanstack/react-query";
+import {Check, Plus, Trash2} from "@/components/icons";
+import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {haptic} from "@/lib/haptics";
 import ResponsiveModal from "@/components/shared/ResponsiveModal";
@@ -10,17 +10,90 @@ import ConfirmationDialog from "@/components/shared/ConfirmationDialog";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
 import {useT} from "@/lib/i18n";
-import {createProduct, deleteProduct, updateMinStock, updateProduct} from "@/lib/product";
+import {addUnit, createProduct, deleteProduct, getUnits, updateMinStock, updateProduct} from "@/lib/product";
 import {addInventoryTransaction} from "@/lib/inventory";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+
+const FALLBACK_IMAGE = "/jalaram-bapa-image.png";
 
 function imageUrl(image) {
     if (!image) return null;
     return image.startsWith("http") ? image : `${API_BASE_URL}${image}`;
 }
 
-const emptyForm = {name: "", price: "", cost: "", minStock: "", openingStock: ""};
+const emptyForm = {name: "", price: "", cost: "", minStock: "", openingStock: "", unit: "kg"};
+
+/** Searchable unit list; a unit that is not there yet can be added with one tap. */
+function UnitPicker({value, onChange}) {
+    const t = useT();
+    const queryClient = useQueryClient();
+    const [search, setSearch] = useState("");
+    const {data} = useQuery({queryKey: ["product-units"], queryFn: getUnits, staleTime: 5 * 60 * 1000});
+    const units = data?.units?.length ? data.units : ["kg"];
+    const typed = search.trim().replace(/\s+/g, " ").toLowerCase();
+    const shown = typed ? units.filter((u) => u.includes(typed)) : units;
+    const canAdd = typed.length > 0 && typed.length <= 30 && !units.includes(typed);
+
+    const add = useMutation({
+        mutationFn: () => addUnit(typed),
+        onSuccess: (res) => {
+            haptic("success");
+            queryClient.invalidateQueries({queryKey: ["product-units"]});
+            onChange(res?.unit || typed);
+            setSearch("");
+        },
+        onError: (err) => { haptic("error"); toast.error(err?.message || t("productForm.failed")); },
+    });
+
+    const pick = (u) => { haptic("tap"); onChange(u); setSearch(""); };
+
+    return (
+        <div className="space-y-2">
+            <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    if (shown.length === 1 && !canAdd) pick(shown[0]);
+                    else if (canAdd && !add.isPending) add.mutate();
+                }}
+                placeholder={t("productForm.unitSearch")}
+                autoComplete="off"
+                autoCapitalize="none"
+                className={inputClass(false)}
+            />
+            <div className="flex flex-wrap gap-2">
+                {shown.map((u) => (
+                    <button
+                        key={u}
+                        type="button"
+                        onClick={() => pick(u)}
+                        className={cn(
+                            "flex h-11 items-center gap-1.5 rounded-xl border-2 px-4 text-base font-semibold transition-colors",
+                            u === value ? "border-blue-600 bg-blue-600 text-white" : "border-input bg-background hover:border-blue-400"
+                        )}
+                    >
+                        {u === value && <Check className="h-4 w-4"/>}{u}
+                    </button>
+                ))}
+                {canAdd && (
+                    <button
+                        type="button"
+                        onClick={() => add.mutate()}
+                        disabled={add.isPending}
+                        className="flex h-11 items-center gap-1.5 rounded-xl border-2 border-dashed border-emerald-500 px-4 text-base font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+                    >
+                        <Plus className="h-4 w-4"/>{t("productForm.unitAdd", {name: typed})}
+                    </button>
+                )}
+                {!canAdd && shown.length === 0 && <p className="text-sm text-muted-foreground">{t("productForm.unitNone")}</p>}
+            </div>
+        </div>
+    );
+}
 
 function Field({label, error, children, hint}) {
     return (
@@ -89,6 +162,7 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
                 cost: item.cost_price_per_kg != null ? String(item.cost_price_per_kg) : "",
                 minStock: item.min_stock_kg != null ? String(item.min_stock_kg) : "",
                 openingStock: "",
+                unit: item.unit || "kg",
             } : emptyForm);
         }
     }
@@ -112,6 +186,7 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
             fd.append("name", form.name.trim());
             fd.append("price", form.price);
             fd.append("cost_price_per_kg", form.cost);
+            fd.append("unit", form.unit || "kg");
             if (photo) fd.append("image", photo);
 
             const minStock = form.minStock === "" ? 0 : Number(form.minStock);
@@ -121,6 +196,7 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
                     form.name.trim() !== (item.product_name ?? "") ||
                     Number(form.price) !== Number(item.price_per_kg) ||
                     Number(form.cost) !== Number(item.cost_price_per_kg ?? NaN) ||
+                    (form.unit || "kg") !== (item.unit || "kg") ||
                     !!photo;
                 if (changed) await updateProduct(null, item.product_id, fd);
                 if (minStock !== Number(item.min_stock_kg || 0)) {
@@ -190,10 +266,8 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
                         className="flex w-full items-center gap-4 rounded-2xl border-2 border-dashed border-input p-3 text-left transition-colors hover:border-blue-400"
                     >
                         <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
-                            {previewUrl
-                                // eslint-disable-next-line @next/next/no-img-element
-                                ? <img src={previewUrl} alt="" className="h-full w-full object-cover"/>
-                                : <Camera className="h-8 w-8 text-muted-foreground"/>}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={previewUrl || FALLBACK_IMAGE} alt="" className="h-full w-full object-cover"/>
                         </div>
                         <div className="min-w-0">
                             <p className="text-base font-semibold">{t("productForm.photo")}</p>
@@ -223,22 +297,26 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
                         />
                     </Field>
 
+                    <Field label={t("productForm.unit")}>
+                        <UnitPicker value={form.unit} onChange={set("unit")}/>
+                    </Field>
+
                     <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2">
-                        <Field label={t("productForm.price")} error={errors.price}>
+                        <Field label={t("productForm.price", {unit: form.unit})} error={errors.price}>
                             <NumberInput value={form.price} onChange={set("price")} error={errors.price} prefix="₹" placeholder="200"/>
                         </Field>
-                        <Field label={t("productForm.cost")} error={errors.cost}>
+                        <Field label={t("productForm.cost", {unit: form.unit})} error={errors.cost}>
                             <NumberInput value={form.cost} onChange={set("cost")} error={errors.cost} prefix="₹" placeholder="150"/>
                         </Field>
                     </div>
 
                     <div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2">
-                        <Field label={t("productForm.minStock")}>
-                            <NumberInput value={form.minStock} onChange={set("minStock")} suffix={t("common.kg")} placeholder="10"/>
+                        <Field label={t("productForm.minStock", {unit: form.unit})}>
+                            <NumberInput value={form.minStock} onChange={set("minStock")} suffix={t("common.kg", {unit: form.unit})} placeholder="10"/>
                         </Field>
                         {!isEdit && (
-                            <Field label={t("productForm.openingStock")}>
-                                <NumberInput value={form.openingStock} onChange={set("openingStock")} suffix={t("common.kg")} placeholder="0"/>
+                            <Field label={t("productForm.openingStock", {unit: form.unit})}>
+                                <NumberInput value={form.openingStock} onChange={set("openingStock")} suffix={t("common.kg", {unit: form.unit})} placeholder="0"/>
                             </Field>
                         )}
                     </div>
