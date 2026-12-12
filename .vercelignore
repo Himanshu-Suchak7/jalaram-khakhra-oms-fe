@@ -1,0 +1,6 @@
+# Local env files never go to Vercel (production uses project env vars).
+.env
+.env.*
+# Local tool folders.
+.codex/
+.idea/

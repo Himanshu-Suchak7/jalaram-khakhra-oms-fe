@@ -46,12 +46,24 @@ Then open `http://<PC-IP>:3000` on the phone. The backend allows `192.168.x.x` a
 origins on port 3000, and `next.config.mjs` lists them in `allowedDevOrigins`.
 Over plain `http://`, phones cannot share files, so "send bill" falls back to saving the PDF.
 
-### Environment (`.env.local`, never committed)
+### Environment
+
+Local: `.env.local` (copy `.env.local.example`), loaded by Next.js itself. Production: Vercel
+project env vars (see `.env.production.example`); real env files are never committed.
+
+`next.config.mjs` refuses to run locally if `NEXT_PUBLIC_API_URL` is not this PC or the home
+network, and fails the Vercel build if it points at a local address.
+
+Images: in development the backend stores uploads on disk and serves them at
+`http://localhost:8000/uploads/...`. `next.config.mjs` allows those for `next/image` (and the
+backend host from `NEXT_PUBLIC_API_URL`) only when not on Vercel; production keeps the
+Supabase storage host.
 
 | Variable | Used for |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | Backend URL |
-| `OMS_PDF_TOKEN_SECRET` | Same value as the backend; protects `/invoice-pdf` (the page the backend prints to PDF) |
+| `NEXT_PUBLIC_API_URL` | Backend URL (baked into the bundle at build time) |
+| `OMS_PDF_TOKEN_SECRET` | Same value as the backend; protects `/invoice-pdf` (the page the backend prints to PDF). Local and production values differ |
+| `CHROME_PATH` | Local only: installed Chrome for `/api/render-pdf` |
 | `TRANSLATE_API_KEY` | Sarvam AI key, **only** for `npm run translate` on your PC. Never use a `NEXT_PUBLIC_` name and never add it to Vercel |
 
 ## Folder map
