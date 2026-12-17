@@ -1,14 +1,14 @@
 import {useQuery} from "@tanstack/react-query";
+import {useAuth} from "@/lib/auth-context";
 import {getInventory} from "@/lib/inventory";
 
-/**
- * All products with stock, price and status in one list.
- * Search/filter happen on the phone (instant, no request per key press).
- */
 export const useInventoryItems = () => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useQuery({
-        queryKey: ["inventory-items"],
+        queryKey: [tenantId, "inventory-items"],
         queryFn: () => getInventory(),
+        enabled: !!tenantId,
         staleTime: 30 * 1000,
     });
 };

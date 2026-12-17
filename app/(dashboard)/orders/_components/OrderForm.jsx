@@ -161,8 +161,9 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
     const t = useT();
     const router = useRouter();
     const qc = useQueryClient();
-    const {user} = useAuth();
-    const isAdmin = user?.role === "admin";
+    const {user, activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    const isAdmin = (activeTenant?.role || user?.role) === "admin";
     const isEdit = mode === "edit";
     const editMode = isEdit ? editModeFor(order?.order) : "full";
     const itemsLocked = editMode !== "full";
@@ -170,7 +171,12 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
     const {data: inventory, isLoading: productsLoading} = useInventoryItems();
     const products = useMemo(() => inventory?.data ?? [], [inventory]);
     const {data: customers = []} = useCustomers();
-    const {data: business} = useQuery({queryKey: ["business"], queryFn: getBusiness, staleTime: 5 * 60 * 1000});
+    const {data: business} = useQuery({
+        queryKey: [tenantId, "business"],
+        queryFn: getBusiness,
+        enabled: !!tenantId,
+        staleTime: 5 * 60 * 1000,
+    });
 
     // Original quantities (editing): these kg are not taken from stock yet while pending.
     const originalQty = useMemo(() => {
@@ -244,10 +250,10 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
     }, [products, productSearch]);
 
     const refreshLists = () => {
-        qc.invalidateQueries({queryKey: ["orders"]});
-        qc.invalidateQueries({queryKey: ["customers"]});
-        qc.invalidateQueries({queryKey: ["customer"]});
-        qc.invalidateQueries({queryKey: ["dashboard"]});
+        qc.invalidateQueries({queryKey: [tenantId, "orders"]});
+        qc.invalidateQueries({queryKey: [tenantId, "customers"]});
+        qc.invalidateQueries({queryKey: [tenantId, "customer"]});
+        qc.invalidateQueries({queryKey: [tenantId, "dashboard"]});
     };
 
     const saveEdit = async () => {
@@ -272,8 +278,8 @@ export default function OrderForm({mode = "add", order, initialCustomerId}) {
             });
             haptic("success"), toast.success(t("newOrder.updated"));
             refreshLists();
-            qc.invalidateQueries({queryKey: ["order", id]});
-            qc.invalidateQueries({queryKey: ["invoice", id]});
+            qc.invalidateQueries({queryKey: [tenantId, "order", id]});
+            qc.invalidateQueries({queryKey: [tenantId, "invoice", id]});
             router.replace(`/orders/${id}`);
         } catch (err) {
             haptic("error"), toast.error(err?.message || t("newOrder.failed"));

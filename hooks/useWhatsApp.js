@@ -1,25 +1,31 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
+import {useAuth} from "@/lib/auth-context";
 import {connectWhatsApp, getWhatsAppStatus, logoutWhatsApp, pairWhatsApp, sendBillOnWhatsApp, sendCatalogueOnWhatsApp} from "@/lib/whatsapp";
 import {haptic} from "@/lib/haptics";
 
 const BUSY = new Set(["qr", "connecting"]);
 
-/** Shop WhatsApp status. Checks every 2s while linking, otherwise every minute. */
-export const useWhatsAppStatus = ({enabled = true} = {}) => useQuery({
-    queryKey: ["whatsapp-status"],
-    queryFn: getWhatsAppStatus,
-    enabled,
-    staleTime: 10 * 1000,
-    refetchInterval: (q) => (BUSY.has(q.state.data?.state) ? 2000 : 60 * 1000),
-});
+export const useWhatsAppStatus = ({enabled = true} = {}) => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "whatsapp-status"],
+        queryFn: getWhatsAppStatus,
+        enabled: enabled && !!tenantId,
+        staleTime: 10 * 1000,
+        refetchInterval: (q) => (BUSY.has(q.state.data?.state) ? 2000 : 60 * 1000),
+    });
+};
 
 const useWaMutation = (fn, onDone) => {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useMutation({
         mutationFn: fn,
         onSuccess: (data) => {
-            qc.invalidateQueries({queryKey: ["whatsapp-status"]});
+            qc.invalidateQueries({queryKey: [tenantId, "whatsapp-status"]});
             onDone?.(data);
         },
         onError: (e) => { haptic("error"); toast.error(e.message); },
@@ -32,32 +38,35 @@ export const useLogoutWhatsApp = () => useWaMutation(logoutWhatsApp);
 
 export const useSendBill = (orderId) => {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useMutation({
         mutationFn: (caption) => sendBillOnWhatsApp(orderId, caption),
         onSuccess: () => {
             haptic("success");
-            qc.invalidateQueries({queryKey: ["order", orderId]});
+            qc.invalidateQueries({queryKey: [tenantId, "order", orderId]});
         },
         onError: () => {
             haptic("error");
-            qc.invalidateQueries({queryKey: ["order", orderId]});
-            qc.invalidateQueries({queryKey: ["whatsapp-status"]});
+            qc.invalidateQueries({queryKey: [tenantId, "order", orderId]});
+            qc.invalidateQueries({queryKey: [tenantId, "whatsapp-status"]});
         },
     });
 };
 
-/** Send the catalogue from the shop number. Khata pages refresh to show "Catalogue sent". */
 export const useSendCatalogue = () => {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useMutation({
         mutationFn: (phone) => sendCatalogueOnWhatsApp(phone),
         onSuccess: () => {
             haptic("success");
-            qc.invalidateQueries({queryKey: ["customer"]});
+            qc.invalidateQueries({queryKey: [tenantId, "customer"]});
         },
         onError: () => {
             haptic("error");
-            qc.invalidateQueries({queryKey: ["whatsapp-status"]});
+            qc.invalidateQueries({queryKey: [tenantId, "whatsapp-status"]});
         },
     });
 };

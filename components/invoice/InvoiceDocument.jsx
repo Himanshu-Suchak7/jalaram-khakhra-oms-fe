@@ -119,7 +119,7 @@ export default function InvoiceDocument({ data }) {
                     </div> 
                 </div>
                 <CardFooter className={'justify-center items-center text-lg font-bold py-6'}>
-                    Thank you for shopping with Jalaram Khakhra!
+                    Thank you for shopping with {data.business.name}!
                 </CardFooter>
             </Card>
         </div>

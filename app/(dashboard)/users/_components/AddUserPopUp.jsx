@@ -17,7 +17,8 @@ import { useState } from "react";
 
 export default function AddUserPopUp({ open, onOpenChange, onSuccess }) {
     const t = useT();
-    const { accessToken } = useAuth();
+    const { accessToken, activeTenant } = useAuth();
+    const tenantId = activeTenant?.id || null;
     const queryClient = useQueryClient();
     const [showPassword, setShowPassword] = useState(false);
 
@@ -39,15 +40,16 @@ export default function AddUserPopUp({ open, onOpenChange, onSuccess }) {
 
     const mutation = useMutation({
         mutationFn: (userData) => createUser(accessToken, {
-            ...userData,
+            phone_number: userData.phone_number,
             role: userData.role.toLowerCase(),
+            ...(userData.name?.trim() ? {name: userData.name.trim()} : {}),
+            ...(userData.password ? {password: userData.password} : {}),
         }),
         onSuccess: () => {
             toast.success(t("users.created"));
             reset();
             onOpenChange(false);
-            // Invalidate and refetch users
-            queryClient.invalidateQueries({ queryKey: ["users"] });
+            queryClient.invalidateQueries({ queryKey: [tenantId, "users"] });
             onSuccess?.();
         },
         onError: (error) => {

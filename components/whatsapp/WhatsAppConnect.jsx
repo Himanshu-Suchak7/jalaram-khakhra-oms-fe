@@ -34,6 +34,12 @@ export default function WhatsAppConnect() {
     let body;
     if (status.isLoading) {
         body = <Skeleton className="h-24 rounded-2xl"/>;
+    } else if (s && s.whatsapp_enabled === false) {
+        body = (
+            <p className="text-[15px] text-muted-foreground">
+                WhatsApp integration is disabled for this workspace. Contact your platform administrator to enable it.
+            </p>
+        );
     } else if (!s?.configured) {
         body = <p className="text-[15px] text-muted-foreground">{t("wa.notSetUp")}</p>;
     } else if (state === "offline") {

@@ -16,7 +16,7 @@ export default function UpiQR({value, onChange, label = 'Upload UPI QR Code', pr
     })
     const previewUrl = value
         ? typeof value === "string"
-            ? value.startsWith("http")
+            ? value.startsWith("http") || value === "/jalaram-bapa-image.png"
                 ? value
                 : `${API_BASE_URL}${value}`
             : URL.createObjectURL(value)

@@ -48,6 +48,7 @@ export {
     LuBookOpen as BookOpen, LuSend as Send,
     LuLanguages as Languages, LuSun as SunIcon, LuCalendar as Calendar,
     LuKeyRound as KeyRound, LuEllipsisVertical as MoreVertical, LuRefreshCcw as RefreshCcw,
+    LuBuilding2 as Building2, LuChevronsUpDown as ChevronsUpDown,
     LuShieldCheck as ShieldCheck, LuUser as User,
 } from "react-icons/lu";
 

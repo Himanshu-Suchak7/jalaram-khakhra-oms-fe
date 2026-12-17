@@ -7,6 +7,7 @@ import {Skeleton} from "@/components/ui/skeleton";
 import {AnimatedNumber, FadeInItem} from "@/components/motion";
 import {Dot, HeroCard, InsetList, ListRow, SectionLabel} from "@/components/premium";
 import PeriodFilter, {getPeriodDates, monthStartIstIso, todayIstIso} from "@/components/shared/PeriodFilter";
+import {useAuth} from "@/lib/auth-context";
 import {useLanguage, useT} from "@/lib/i18n";
 import {formatDate, normStatus} from "@/lib/format";
 import {formatKg, formatRupees} from "@/lib/stock";
@@ -38,6 +39,8 @@ function MoreButton({total, open, onToggle}) {
 
 export default function SalesPage() {
     const t = useT();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const {lang} = useLanguage();
     const [period, setPeriod] = useState("month");
     const [fromDate, setFromDate] = useState(monthStartIstIso);
@@ -49,16 +52,19 @@ export default function SalesPage() {
     const summaryParams = period === "custom" ? dateParams : {};
 
     const summaryQ = useQuery({
-        queryKey: ["sales-summary", summaryParams],
+        queryKey: [tenantId, "sales-summary", summaryParams],
         queryFn: () => getSalesSummary(summaryParams),
+        enabled: !!tenantId,
     });
     const productsQ = useQuery({
-        queryKey: ["sales-products", dateParams],
+        queryKey: [tenantId, "sales-products", dateParams],
         queryFn: () => getSalesProducts(dateParams),
+        enabled: !!tenantId,
     });
     const ordersQ = useQuery({
-        queryKey: ["sales-orders", dateParams],
+        queryKey: [tenantId, "sales-orders", dateParams],
         queryFn: () => getSalesOrders(dateParams),
+        enabled: !!tenantId,
     });
 
     const summary = summaryQ.data;

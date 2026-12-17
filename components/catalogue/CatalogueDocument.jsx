@@ -78,10 +78,11 @@ function Page({children, last, style}) {
 }
 
 function Brand({business, size = 13}) {
+    const logoSrc = business?.logo_url ? photoUrl(business.logo_url, 160) : LOGO;
     return (
         <div style={{display: "flex", alignItems: "center", gap: "3mm"}}>
             {/* eslint-disable-next-line @next/next/no-img-element -- printed by a headless browser */}
-            <img src={LOGO} alt="" style={{width: "9mm", height: "9mm", borderRadius: "2.5mm", objectFit: "cover"}}/>
+            <img src={logoSrc} alt="" style={{width: "9mm", height: "9mm", borderRadius: "2.5mm", objectFit: "cover"}}/>
             <span className="cat-serif" style={{fontSize: size, fontWeight: 700, color: C.deep, letterSpacing: "0.01em"}}>
                 {business.name}
             </span>

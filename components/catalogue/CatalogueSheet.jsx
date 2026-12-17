@@ -9,6 +9,7 @@ import {Eye, Send, Share2} from "@/components/icons";
 import {Monogram} from "@/components/premium";
 import {useCustomers} from "@/hooks/useOrders";
 import {useSendCatalogue, useWhatsAppStatus} from "@/hooks/useWhatsApp";
+import {useAuth} from "@/lib/auth-context";
 import {CATALOGUE_FILE_NAME, fetchCataloguePdf} from "@/lib/catalogue";
 import {useT} from "@/lib/i18n";
 import {haptic} from "@/lib/haptics";
@@ -42,15 +43,17 @@ export default function CatalogueSheet({open, onOpenChange, initialPhone = "", i
         }
     }
 
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const wa = useWhatsAppStatus({enabled: open});
     const connected = wa.data?.state === "connected";
     const send = useSendCatalogue();
     const customers = useCustomers();
     // Start making the PDF as soon as the sheet opens, so "See" and "Share" are instant.
     const pdf = useQuery({
-        queryKey: ["catalogue-pdf"],
+        queryKey: [tenantId, "catalogue-pdf"],
         queryFn: fetchCataloguePdf,
-        enabled: open,
+        enabled: open && !!tenantId,
         staleTime: 5 * 60 * 1000,
         retry: 1,
     });

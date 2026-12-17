@@ -32,15 +32,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-    title: "Jalaram Khakhra",
-    description: "Order Management System for Jalaram Khakhra",
+    title: "Order Management System",
+    description: "Multi-Tenant Order Management System",
     icons: {
         icon: '/jalaram-bapa-image.png',
         shortcut: '/jalaram-bapa-image.png',
         apple: '/jalaram-bapa-image.png',
     },
     appleWebApp: {
-        title: "Jalaram Khakhra",
+        title: "OMS",
         statusBarStyle: "default",
         capable: true,
     },

@@ -1,18 +1,15 @@
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
+import {useAuth} from "@/lib/auth-context";
 import {haptic} from "@/lib/haptics";
 import {addInventoryTransaction} from "@/lib/inventory";
 import {round2, stockStatus, formatKg} from "@/lib/stock";
 import {useT} from "@/lib/i18n";
 
-/**
- * Add or remove stock. The new number shows on screen immediately (optimistic update);
- * if the server refuses, the old number comes back and an error is shown.
- *
- * mutate({product_id, action: "add" | "deduct", quantity_kg, product_name})
- */
 export const useAddStock = () => {
     const queryClient = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const t = useT();
 
     return useMutation({
@@ -20,11 +17,11 @@ export const useAddStock = () => {
             addInventoryTransaction({product_id, action, quantity_kg}),
 
         onMutate: async ({product_id, action, quantity_kg}) => {
-            await queryClient.cancelQueries({queryKey: ["inventory-items"]});
-            const previous = queryClient.getQueriesData({queryKey: ["inventory-items"]});
+            await queryClient.cancelQueries({queryKey: [tenantId, "inventory-items"]});
+            const previous = queryClient.getQueriesData({queryKey: [tenantId, "inventory-items"]});
             const delta = action === "deduct" ? -Number(quantity_kg) : Number(quantity_kg);
 
-            queryClient.setQueriesData({queryKey: ["inventory-items"]}, (old) => {
+            queryClient.setQueriesData({queryKey: [tenantId, "inventory-items"]}, (old) => {
                 if (!old?.data) return old;
                 return {
                     ...old,
@@ -49,8 +46,8 @@ export const useAddStock = () => {
         },
 
         onSettled: () => {
-            queryClient.invalidateQueries({queryKey: ["inventory-items"]});
-            queryClient.invalidateQueries({queryKey: ["inventory-summary"]});
+            queryClient.invalidateQueries({queryKey: [tenantId, "inventory-items"]});
+            queryClient.invalidateQueries({queryKey: [tenantId, "inventory-summary"]});
         },
     });
 };

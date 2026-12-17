@@ -8,10 +8,9 @@ import {Eye, EyeOff, LockKeyhole, NotebookTabs} from "@/components/icons";
 import {useState} from "react";
 import {useAuth} from "@/lib/auth-context";
 import {useRouter} from "next/navigation";
-import {login} from "@/lib/auth";
+import {login, logout} from "@/lib/auth";
 import {toast} from "sonner";
-import { Spinner } from "@/components/ui/spinner";
-
+import {Spinner} from "@/components/ui/spinner";
 
 export default function Login() {
     const t = useT();
@@ -19,7 +18,7 @@ export default function Login() {
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [loggingIn, setLoggingIn] = useState(false);
-    const {setAccessToken} = useAuth();
+    const {setAccessToken, isAdminPortal} = useAuth();
     const router = useRouter();
 
     async function handleLogin(e) {
@@ -29,8 +28,21 @@ export default function Login() {
         setLoggingIn(true);
         try {
             const data = await login(phone, password);
+            if (isAdminPortal && !data.is_super_admin) {
+                await logout().catch(() => {});
+                setAccessToken(null);
+                haptic("error");
+                toast.error("Super-admin access required for this portal");
+                return;
+            }
             setAccessToken(data.access_token);
-            router.push("/");
+            if (isAdminPortal) {
+                router.push("/");
+            } else if (!data.active_tenant && data.is_super_admin) {
+                router.push("/super-admin");
+            } else {
+                router.push("/");
+            }
         } catch (error) {
             haptic("error");
             toast.error(error.message);
@@ -48,7 +60,9 @@ export default function Login() {
                 <div className="mb-6 flex flex-col items-center gap-3 text-center">
                     <Image src="/jalaram-bapa-image.png" width={72} height={72} alt="" priority className="rounded-2xl shadow-md"/>
                     <div>
-                        <p className="text-base font-medium text-muted-foreground">{t("login.welcome")}</p>
+                        <p className="text-base font-medium text-muted-foreground">
+                            {isAdminPortal ? "Platform Super-Admin Portal" : t("login.welcome")}
+                        </p>
                         <h1 className="text-2xl font-bold">{t("app.name")}</h1>
                     </div>
                 </div>

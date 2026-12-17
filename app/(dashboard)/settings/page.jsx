@@ -21,11 +21,12 @@ import WhatsAppConnect from "@/components/whatsapp/WhatsAppConnect";
 import {useT} from "@/lib/i18n";
 
 export default function Settings() {
-    const {accessToken, user} = useAuth();
+    const {accessToken, user, activeTenant, refreshProfile} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const t = useT();
     const queryClient = useQueryClient();
     const [isEdit, setIsEdit] = useState(false);
-    const isAdmin = user?.role === "admin";
+    const isAdmin = (activeTenant?.role || user?.role) === "admin";
 
     const form = useForm({
         resolver: zodResolver(createBusinessSchema),
@@ -39,6 +40,7 @@ export default function Settings() {
             gst_number: "",
             upi_id: "",
             upi_qr_image: "",
+            logo: "",
             tax_rate: 18.0,
             shipping_rate: 15.0,
         },
@@ -55,17 +57,15 @@ export default function Settings() {
         }
     })
 
-    // Query for business details
     const businessQuery = useQuery({
-        queryKey: ['business', accessToken],
+        queryKey: [tenantId, 'business'],
         queryFn: () => getBusiness(accessToken),
-        enabled: !!accessToken,
-        retry: false, // Don't retry if business doesn't exist yet
+        enabled: !!tenantId,
+        retry: false,
     });
 
-    // Query for user profile
     const userProfileQuery = useQuery({
-        queryKey: ['userProfile', accessToken],
+        queryKey: ['userProfile', user?.id],
         queryFn: () => getCurrentUser(accessToken),
         enabled: !!accessToken,
     });
@@ -81,14 +81,27 @@ export default function Settings() {
                 gst_number: businessQuery.data.gst_number || '',
                 upi_id: businessQuery.data.upi_id,
                 upi_qr_image: businessQuery.data.upi_qr_image,
+                logo: businessQuery.data.logo_url || activeTenant?.logo_url || '/jalaram-bapa-image.png',
                 tax_rate: businessQuery.data.tax_rate,
                 shipping_rate: businessQuery.data.shipping_rate,
             });
             setIsEdit(true);
         } else if (businessQuery.isError) {
+            form.reset({
+                business_name: activeTenant?.name || '',
+                business_address: '',
+                business_phone_number: '',
+                business_email: '',
+                gst_number: '',
+                upi_id: '',
+                upi_qr_image: '',
+                logo: activeTenant?.logo_url || '/jalaram-bapa-image.png',
+                tax_rate: 18.0,
+                shipping_rate: 15.0,
+            });
             setIsEdit(false);
         }
-    }, [businessQuery.data, businessQuery.isError, form]);
+    }, [businessQuery.data, businessQuery.isError, activeTenant?.name, activeTenant?.logo_url, form]);
 
     // Update form when user profile data is loaded
     useEffect(() => {
@@ -119,6 +132,9 @@ export default function Settings() {
             if (values.upi_qr_image instanceof File) {
                 formData.append("upi_qr_image", values.upi_qr_image);
             }
+            if (values.logo instanceof File) {
+                formData.append("logo", values.logo);
+            }
             formData.append("tax_rate", values.tax_rate);
             formData.append("shipping_rate", values.shipping_rate);
 
@@ -128,9 +144,10 @@ export default function Settings() {
                 return createBusiness(accessToken, formData);
             }
         },
-        onSuccess: () => {
+        onSuccess: async () => {
             toast.success(isEdit ? t("settings.businessUpdated") : t("settings.businessCreated"));
-            queryClient.invalidateQueries({ queryKey: ['business'] });
+            queryClient.invalidateQueries({ queryKey: [tenantId, 'business'] });
+            await refreshProfile().catch(() => {});
             setIsEdit(true);
         },
         onError: (error) => {
@@ -313,6 +330,7 @@ export default function Settings() {
                                             <p className={'text-xs text-red-600'}>{form.formState.errors.upi_qr_image.message}</p>
                                         )}
                                         <UpiQR label={t("settings.upiQr")} previewAlt={t("settings.upiQr")} value={form.watch('upi_qr_image')} disabled={!isAdmin} onChange={(file) => form.setValue("upi_qr_image", file)}/>
+                                        <UpiQR label="Business logo (optional)" previewAlt="Business logo" value={form.watch('logo')} disabled={!isAdmin} onChange={(file) => form.setValue("logo", file)}/>
                                     </fieldset>
                                 </CardContent>
                                 <CardFooter className={'border-t'}>

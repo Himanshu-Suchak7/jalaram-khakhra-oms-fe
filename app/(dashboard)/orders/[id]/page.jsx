@@ -92,8 +92,9 @@ export default function OrderPage({params}) {
     const t = useT();
     const {lang} = useLanguage();
     const router = useRouter();
-    const {user} = useAuth();
-    const isAdmin = user?.role === "admin";
+    const {user, activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    const isAdmin = (activeTenant?.role || user?.role) === "admin";
 
     const {data, isLoading, isError} = useOrder(id);
     const {data: invoice} = useInvoice(id);
@@ -102,11 +103,11 @@ export default function OrderPage({params}) {
     const waStatus = useWhatsAppStatus();
     const sendBill = useSendBill(id);
     const pdf = useQuery({
-        queryKey: ["invoice", id, "pdf"],
+        queryKey: [tenantId, "invoice", id, "pdf"],
         queryFn: () => fetchInvoicePdf(id),
         staleTime: 5 * 60 * 1000,
         // Only delivered orders have a real bill; pending ones make it on tap (no wasted renders).
-        enabled: normStatus(data?.order?.order_status) === "FULFILLED",
+        enabled: !!tenantId && normStatus(data?.order?.order_status) === "FULFILLED",
     });
     const cancelOrder = useCancelOrder();
     const deleteOrder = useDeleteOrder();

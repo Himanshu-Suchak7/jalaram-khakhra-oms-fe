@@ -13,7 +13,6 @@ import {
     useSidebar,
 } from "@/components/ui/sidebar";
 import Link from "next/link";
-import Image from "next/image";
 import {LogOut, Plus, Sun, Moon, Monitor} from "@/components/icons";
 import {usePathname, useRouter} from "next/navigation";
 import {useTheme} from "next-themes";
@@ -29,6 +28,7 @@ import {useAuth} from "@/lib/auth-context";
 import {LanguageSegmented} from "@/components/LanguageSwitch";
 import {useT} from "@/lib/i18n";
 import {NEW_ORDER_HREF, isActivePath, visibleNavItems} from "@/lib/nav";
+import {WorkspaceSwitcher} from "@/components/WorkspaceSwitcher";
 
 const THEMES = [
     {value: "light", icon: Sun, key: "nav.theme.light", spin: {rotate: [0, 180], scale: [0.6, 1.15, 1]}},
@@ -134,10 +134,10 @@ export function AppSidebar() {
     const t = useT();
     const pathname = usePathname();
     const router = useRouter();
-    const {user, setAccessToken, setUser} = useAuth();
+    const {user, activeTenant, isAdminPortal, setAccessToken, setUser, setActiveTenant, setTenants, broadcastLogout} = useAuth();
     const {isMobile, openMobile, setOpenMobile} = useSidebar();
     const queryClient = useQueryClient();
-    const items = visibleNavItems(user);
+    const items = visibleNavItems(user, activeTenant, isAdminPortal);
 
     // Close the phone sheet after navigating.
     React.useEffect(() => {
@@ -151,12 +151,13 @@ export function AppSidebar() {
         } catch {
             // Even if the server call fails, local tokens are cleared below.
         }
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("refresh_token");
         clearSavedQueryCache();
-        queryClient.clear(); // drop everything in memory too: the next person starts clean
+        queryClient.clear();
         setAccessToken(null);
         setUser(null);
+        setActiveTenant(null);
+        setTenants([]);
+        broadcastLogout();
         router.push("/login");
     }
 
@@ -169,19 +170,17 @@ export function AppSidebar() {
     return (
         <Sidebar>
             <SidebarHeader className="border-b">
-                <Link href="/" className="flex items-center gap-3 px-2 py-3">
-                    <Image src="/jalaram-bapa-image.png" width={40} height={40} alt="" priority className="rounded-lg"/>
-                    <div className="flex min-w-0 flex-col leading-tight">
-                        <span className="truncate text-base font-bold">{t("app.name")}</span>
-                        <span className="truncate text-sm text-muted-foreground">{t("app.tagline")}</span>
-                    </div>
-                </Link>
-                <Link
-                    href={NEW_ORDER_HREF}
-                    className="group mx-1 mb-2 flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 text-base font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
-                >
-                    <Plus className="h-5 w-5 transition-transform duration-300 ease-out group-hover:rotate-90"/> {t("nav.newOrder")}
-                </Link>
+                <div className="px-1 py-2">
+                    <WorkspaceSwitcher/>
+                </div>
+                {activeTenant && !isAdminPortal ? (
+                    <Link
+                        href={NEW_ORDER_HREF}
+                        className="group mx-1 mb-2 flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 text-base font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
+                    >
+                        <Plus className="h-5 w-5 transition-transform duration-300 ease-out group-hover:rotate-90"/> {t("nav.newOrder")}
+                    </Link>
+                ) : null}
             </SidebarHeader>
 
             <SidebarContent>

@@ -9,6 +9,7 @@ import ResponsiveModal from "@/components/shared/ResponsiveModal";
 import ConfirmationDialog from "@/components/shared/ConfirmationDialog";
 import {Button} from "@/components/ui/button";
 import {cn} from "@/lib/utils";
+import {useAuth} from "@/lib/auth-context";
 import {useT} from "@/lib/i18n";
 import {addUnit, createProduct, deleteProduct, getUnits, updateMinStock, updateProduct} from "@/lib/product";
 import {addInventoryTransaction} from "@/lib/inventory";
@@ -27,9 +28,11 @@ const emptyForm = {name: "", price: "", cost: "", minStock: "", openingStock: ""
 /** Searchable unit list; a unit that is not there yet can be added with one tap. */
 function UnitPicker({value, onChange}) {
     const t = useT();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const queryClient = useQueryClient();
     const [search, setSearch] = useState("");
-    const {data} = useQuery({queryKey: ["product-units"], queryFn: getUnits, staleTime: 5 * 60 * 1000});
+    const {data} = useQuery({queryKey: [tenantId, "product-units"], queryFn: getUnits, enabled: !!tenantId, staleTime: 5 * 60 * 1000});
     const units = data?.units?.length ? data.units : ["kg"];
     const typed = search.trim().replace(/\s+/g, " ").toLowerCase();
     const shown = typed ? units.filter((u) => u.includes(typed)) : units;
@@ -39,7 +42,7 @@ function UnitPicker({value, onChange}) {
         mutationFn: () => addUnit(typed),
         onSuccess: (res) => {
             haptic("success");
-            queryClient.invalidateQueries({queryKey: ["product-units"]});
+            queryClient.invalidateQueries({queryKey: [tenantId, "product-units"]});
             onChange(res?.unit || typed);
             setSearch("");
         },
@@ -174,10 +177,12 @@ export default function ProductEditSheet({open, onOpenChange, item}) {
 
     const set = (key) => (value) => setForm((f) => ({...f, [key]: value}));
 
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const refresh = () => {
-        queryClient.invalidateQueries({queryKey: ["inventory-items"]});
-        queryClient.invalidateQueries({queryKey: ["inventory-summary"]});
-        queryClient.invalidateQueries({queryKey: ["products"]});
+        queryClient.invalidateQueries({queryKey: [tenantId, "inventory-items"]});
+        queryClient.invalidateQueries({queryKey: [tenantId, "inventory-summary"]});
+        queryClient.invalidateQueries({queryKey: [tenantId, "products"]});
     };
 
     const save = useMutation({

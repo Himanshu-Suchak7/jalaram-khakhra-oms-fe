@@ -37,8 +37,9 @@ function MoreButton({total, open, onToggle}) {
 export default function ProfitPage() {
     const t = useT();
     const {lang} = useLanguage();
-    const {user} = useAuth();
-    const isAdmin = user?.role === "admin";
+    const {user, activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    const isAdmin = (activeTenant?.role || user?.role) === "admin";
     const [period, setPeriod] = useState("month");
     const [fromDate, setFromDate] = useState(monthStartIstIso);
     const [toDate, setToDate] = useState(todayIstIso);
@@ -49,19 +50,19 @@ export default function ProfitPage() {
     const summaryParams = period === "custom" ? dateParams : {};
 
     const summaryQ = useQuery({
-        queryKey: ["profit-summary", summaryParams],
+        queryKey: [tenantId, "profit-summary", summaryParams],
         queryFn: () => getProfitSummary(summaryParams),
-        enabled: isAdmin,
+        enabled: !!tenantId && isAdmin,
     });
     const productsQ = useQuery({
-        queryKey: ["profit-products", dateParams],
+        queryKey: [tenantId, "profit-products", dateParams],
         queryFn: () => getProfitProducts(dateParams),
-        enabled: isAdmin,
+        enabled: !!tenantId && isAdmin,
     });
     const ordersQ = useQuery({
-        queryKey: ["profit-orders", dateParams],
+        queryKey: [tenantId, "profit-orders", dateParams],
         queryFn: () => getProfitOrders(dateParams),
-        enabled: isAdmin,
+        enabled: !!tenantId && isAdmin,
     });
 
     const summary = summaryQ.data;

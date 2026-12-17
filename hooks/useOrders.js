@@ -5,59 +5,78 @@ import {
     recordDelivery, recordPayment, updateOrderStatus,
 } from "@/lib/orders";
 import {createCustomer, deleteCustomer, getCustomer, getCustomers, updateCustomer} from "@/lib/customer";
+import {useAuth} from "@/lib/auth-context";
 import {useT} from "@/lib/i18n";
 import {formatRupees} from "@/lib/stock";
 import {haptic} from "@/lib/haptics";
 
 const fail = (e) => { haptic("error"); toast.error(e.message); };
 
-// ---------- Queries ----------
+export const useOrders = (params = {}) => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "orders", params],
+        queryFn: () => getOrders(params),
+        enabled: !!tenantId,
+        staleTime: 15 * 1000,
+    });
+};
 
-/** All orders (newest first). Filtering/search happen on the phone: instant. */
-export const useOrders = (params = {}) => useQuery({
-    queryKey: ["orders", params],
-    queryFn: () => getOrders(params),
-    staleTime: 15 * 1000,
-});
+export const useOrder = (orderId) => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "order", orderId],
+        queryFn: () => getOrderDetails(orderId),
+        enabled: !!tenantId && !!orderId,
+    });
+};
 
-export const useOrder = (orderId) => useQuery({
-    queryKey: ["order", orderId],
-    queryFn: () => getOrderDetails(orderId),
-    enabled: !!orderId,
-});
+export const useInvoice = (orderId) => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "invoice", orderId],
+        queryFn: () => getInvoiceData(orderId),
+        enabled: !!tenantId && !!orderId,
+    });
+};
 
-export const useInvoice = (orderId) => useQuery({
-    queryKey: ["invoice", orderId],
-    queryFn: () => getInvoiceData(orderId),
-    enabled: !!orderId,
-});
+export const useCustomers = () => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "customers"],
+        queryFn: getCustomers,
+        enabled: !!tenantId,
+        staleTime: 30 * 1000,
+    });
+};
 
-export const useCustomers = () => useQuery({
-    queryKey: ["customers"],
-    queryFn: getCustomers,
-    staleTime: 30 * 1000,
-});
+export const useCustomer = (customerId) => {
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    return useQuery({
+        queryKey: [tenantId, "customer", customerId],
+        queryFn: () => getCustomer(customerId),
+        enabled: !!tenantId && !!customerId,
+    });
+};
 
-export const useCustomer = (customerId) => useQuery({
-    queryKey: ["customer", customerId],
-    queryFn: () => getCustomer(customerId),
-    enabled: !!customerId,
-});
-
-// ---------- Mutations ----------
-
-/** Everything an order change can affect: lists, the order, khata totals, stock, dashboard. */
 function useRefreshAll() {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return (orderId) => {
-        qc.invalidateQueries({queryKey: ["orders"]});
-        qc.invalidateQueries({queryKey: ["customers"]});
-        qc.invalidateQueries({queryKey: ["customer"]});
-        qc.invalidateQueries({queryKey: ["inventory-items"]});
-        qc.invalidateQueries({queryKey: ["dashboard"]});
+        qc.invalidateQueries({queryKey: [tenantId, "orders"]});
+        qc.invalidateQueries({queryKey: [tenantId, "customers"]});
+        qc.invalidateQueries({queryKey: [tenantId, "customer"]});
+        qc.invalidateQueries({queryKey: [tenantId, "inventory-items"]});
+        qc.invalidateQueries({queryKey: [tenantId, "dashboard"]});
         if (orderId) {
-            qc.invalidateQueries({queryKey: ["order", orderId]});
-            qc.invalidateQueries({queryKey: ["invoice", orderId]});
+            qc.invalidateQueries({queryKey: [tenantId, "order", orderId]});
+            qc.invalidateQueries({queryKey: [tenantId, "invoice", orderId]});
         }
     };
 }
@@ -149,20 +168,24 @@ export function useDeleteDelivery() {
 
 export function useSaveCustomer() {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useMutation({
         mutationFn: ({id, values}) => (id ? updateCustomer(null, values, id) : createCustomer(null, values)),
         onSettled: (_d, _e, {id}) => {
-            qc.invalidateQueries({queryKey: ["customers"]});
-            if (id) qc.invalidateQueries({queryKey: ["customer", id]});
-            qc.invalidateQueries({queryKey: ["orders"]});
+            qc.invalidateQueries({queryKey: [tenantId, "customers"]});
+            if (id) qc.invalidateQueries({queryKey: [tenantId, "customer", id]});
+            qc.invalidateQueries({queryKey: [tenantId, "orders"]});
         },
     });
 }
 
 export function useDeleteCustomer() {
     const qc = useQueryClient();
+    const {activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     return useMutation({
         mutationFn: ({id}) => deleteCustomer(null, id),
-        onSettled: () => qc.invalidateQueries({queryKey: ["customers"]}),
+        onSettled: () => qc.invalidateQueries({queryKey: [tenantId, "customers"]}),
     });
 }

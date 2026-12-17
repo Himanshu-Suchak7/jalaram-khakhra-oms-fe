@@ -23,7 +23,8 @@ const USER_TABLE_HEADER = ['users.col.name', 'users.col.phone', 'users.col.role'
 
 export default function Users() {
     const t = useT();
-    const {accessToken} = useAuth();
+    const {accessToken, activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
     const queryClient = useQueryClient();
     const [openAddUserModal, setOpenAddUserModal] = useState(false);
     const [openChangePasswordModal, setOpenChangePasswordModal] = useState(false);
@@ -37,19 +38,19 @@ export default function Users() {
         isLoading: loading,
         refetch
     } = useQuery({
-        queryKey: ['users', accessToken],
+        queryKey: [tenantId, 'users'],
         queryFn: async () => {
             const data = await getUsers(accessToken);
             return Array.isArray(data) ? data : (data.users || []);
         },
-        enabled: !!accessToken,
+        enabled: !!tenantId,
     });
 
     const roleMutation = useMutation({
         mutationFn: ({userId, role}) => updateUserRole(accessToken, userId, role),
         onSuccess: () => {
             toast.success(t("users.roleUpdated"));
-            queryClient.invalidateQueries({queryKey: ["users"]});
+            queryClient.invalidateQueries({queryKey: [tenantId, "users"]});
         },
         onError: (error) => {
             toast.error(error.message || t("users.roleFailed"));
@@ -62,7 +63,7 @@ export default function Users() {
             toast.success(t("users.deleted"));
             setIsDeleteDialogOpen(false);
             setDeletingUserId(null);
-            queryClient.invalidateQueries({queryKey: ["users"]});
+            queryClient.invalidateQueries({queryKey: [tenantId, "users"]});
         },
         onError: (error) => {
             toast.error(error.message || t("users.deleteFailed"));

@@ -1,6 +1,7 @@
 'use client'
 
-import {useMemo, useState} from "react";
+import {useRouter} from "next/navigation";
+import {useMemo, useState, useEffect} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {AlertTriangle, BookOpen, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
 import CatalogueSheet from "@/components/catalogue/CatalogueSheet";
@@ -52,8 +53,15 @@ function Card({title, aside, children, className}) {
 
 export default function Home() {
     const t = useT();
-    const {user} = useAuth();
-    const isAdmin = user?.role === "admin";
+    const router = useRouter();
+    const {user, activeTenant} = useAuth();
+    const tenantId = activeTenant?.id || null;
+    const isAdmin = (activeTenant?.role || user?.role) === "admin";
+    useEffect(() => {
+        if (user && !tenantId && user.is_super_admin) {
+            router.replace("/super-admin");
+        }
+    }, [user, tenantId, router]);
     const [catalogueOpen, setCatalogueOpen] = useState(false);
     const [chartMetric, setChartMetric] = useState("sales");
     // Wakes the shop WhatsApp service (Render free plan sleeps when idle) as soon as the
@@ -66,9 +74,9 @@ export default function Home() {
     const customers = useCustomers();
     const products = useInventoryItems();
     const profitOrdersQ = useQuery({
-        queryKey: ["home-profit-orders"],
+        queryKey: [tenantId, "home-profit-orders"],
         queryFn: () => getProfitOrders(),
-        enabled: isAdmin && chartMetric === "profit",
+        enabled: !!tenantId && isAdmin && chartMetric === "profit",
     });
     const list = useMemo(() => orders.data?.data ?? [], [orders.data]);
     const loading = orders.isLoading;
@@ -137,6 +145,10 @@ export default function Home() {
     const pendingList = list.filter((o) => ["PENDING", "PARTIAL"].includes(normStatus(o.order_status)));
     const recentList = list.slice(0, 5);
     const num = (v) => (loading ? "–" : <AnimatedNumber value={v}/>);
+
+    if (!tenantId) {
+        return null;
+    }
 
     return (
         <div className="mx-auto max-w-6xl space-y-6">

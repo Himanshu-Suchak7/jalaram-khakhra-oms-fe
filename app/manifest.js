@@ -1,8 +1,8 @@
 export default function manifest() {
   return {
-    name: 'Jalaram Khakhra OMS',
-    short_name: 'Jalaram',
-    description: 'Order Management System for Jalaram Khakhra',
+    name: 'Order Management System',
+    short_name: 'OMS',
+    description: 'Multi-Tenant Order Management System',
     start_url: '/',
     display: 'standalone',
     background_color: '#ffffff',
