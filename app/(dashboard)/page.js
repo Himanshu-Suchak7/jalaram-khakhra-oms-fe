@@ -1,18 +1,22 @@
 'use client'
 
 import {useMemo, useState} from "react";
-import Link from "next/link";
+import {useQuery} from "@tanstack/react-query";
 import {AlertTriangle, BookOpen, CheckCircle2, CircleX, IndianRupee, Package} from "@/components/icons";
 import CatalogueSheet from "@/components/catalogue/CatalogueSheet";
+import DashboardOrdersSection from "@/components/orders/DashboardOrdersSection";
 import {useWhatsAppStatus} from "@/hooks/useWhatsApp";
+import {Select, SelectContent, SelectItem, SelectTrigger, SelectValue} from "@/components/ui/select";
 import {Skeleton} from "@/components/ui/skeleton";
 import dynamic from "next/dynamic";
 import {AnimatedNumber, FadeInItem} from "@/components/motion";
-import {Dot, InsetList, KpiCard, ListRow, SectionLabel} from "@/components/premium";
+import {InsetList, KpiCard, ListRow} from "@/components/premium";
 import {useCustomers, useOrders} from "@/hooks/useOrders";
 import {useInventoryItems} from "@/hooks/useInventoryItems";
+import {useAuth} from "@/lib/auth-context";
 import {useLanguage, useT} from "@/lib/i18n";
-import {formatDate, normStatus} from "@/lib/format";
+import {normStatus} from "@/lib/format";
+import {getProfitOrders} from "@/lib/profit";
 import {formatRupees, stockStatus} from "@/lib/stock";
 
 // The chart library is large: load it after the numbers are on screen.
@@ -34,13 +38,6 @@ function greetingKey(hour) {
     return "home.goodEvening";
 }
 
-function orderTone(o) {
-    const os = normStatus(o.order_status);
-    if (os === "CANCELLED") return "gray";
-    if (os === "PENDING" || os === "PARTIAL") return "amber";
-    return Number(o.balance_due) > 0 ? "red" : "green";
-}
-
 function Card({title, aside, children, className}) {
     return (
         <section className={`@container rounded-[22px] border border-black/[0.06] bg-card p-4 shadow-[0_1px_2px_rgb(0_0_0/0.04)] sm:p-5 dark:border-white/10 ${className || ""}`}>
@@ -55,7 +52,10 @@ function Card({title, aside, children, className}) {
 
 export default function Home() {
     const t = useT();
+    const {user} = useAuth();
+    const isAdmin = user?.role === "admin";
     const [catalogueOpen, setCatalogueOpen] = useState(false);
+    const [chartMetric, setChartMetric] = useState("sales");
     // Wakes the shop WhatsApp service (Render free plan sleeps when idle) as soon as the
     // app opens, so it is ready by the time a bill or catalogue is sent.
     useWhatsAppStatus();
@@ -65,6 +65,11 @@ export default function Home() {
     const orders = useOrders();
     const customers = useCustomers();
     const products = useInventoryItems();
+    const profitOrdersQ = useQuery({
+        queryKey: ["home-profit-orders"],
+        queryFn: () => getProfitOrders(),
+        enabled: isAdmin && chartMetric === "profit",
+    });
     const list = useMemo(() => orders.data?.data ?? [], [orders.data]);
     const loading = orders.isLoading;
 
@@ -95,7 +100,25 @@ export default function Home() {
         }
         return out;
     }, [list, locale]);
-    const sixMonthTotal = months.reduce((s, m) => s + m.value, 0);
+
+    const profitMonths = useMemo(() => {
+        const now = new Date();
+        const out = [];
+        for (let i = MONTHS - 1; i >= 0; i--) {
+            const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+            out.push({y: d.getFullYear(), m: d.getMonth(), label: d.toLocaleDateString(locale, {month: "short"}), value: 0, current: i === 0});
+        }
+        for (const o of profitOrdersQ.data?.orders ?? []) {
+            const [y, m] = String(o.order_date || "").split("-").map(Number);
+            const slot = out.find((x) => x.y === y && x.m === m - 1);
+            if (slot) slot.value += Number(o.profit || 0);
+        }
+        return out;
+    }, [profitOrdersQ.data, locale]);
+
+    const activeMonths = chartMetric === "profit" && isAdmin ? profitMonths : months;
+    const chartTotal = activeMonths.reduce((s, m) => s + m.value, 0);
+    const chartLoading = chartMetric === "profit" && isAdmin ? profitOrdersQ.isLoading : loading;
 
     const due = useMemo(() => {
         const owing = (customers.data ?? []).filter((c) => Number(c.balance_due) > 0);
@@ -112,11 +135,7 @@ export default function Home() {
     const now = new Date();
     const today = now.toLocaleDateString(locale, {weekday: "long", day: "numeric", month: "long"});
     const pendingList = list.filter((o) => ["PENDING", "PARTIAL"].includes(normStatus(o.order_status)));
-    const rows = pendingList.length ? pendingList.slice(0, 6) : list.slice(0, 5);
-    const statusWord = (o) => {
-        const os = normStatus(o.order_status);
-        return os === "FULFILLED" ? t(`status.payment.${normStatus(o.payment_status)}`) : t(`status.order.${os}`);
-    };
+    const recentList = list.slice(0, 5);
     const num = (v) => (loading ? "–" : <AnimatedNumber value={v}/>);
 
     return (
@@ -190,51 +209,58 @@ export default function Home() {
                 </FadeInItem>
                 <FadeInItem index={7}>
                     <Card
-                        title={t("home.salesChart")}
-                        aside={<span className="text-[15px] font-semibold tabular-nums">{formatRupees(sixMonthTotal)}</span>}
+                        title={chartMetric === "profit" ? t("home.profitChart") : t("home.salesChart")}
+                        aside={
+                            <div className="flex items-center gap-2">
+                                <span className="text-[15px] font-semibold tabular-nums">{formatRupees(chartTotal)}</span>
+                                {isAdmin && (
+                                    <Select value={chartMetric} onValueChange={setChartMetric}>
+                                        <SelectTrigger className="h-8 w-auto gap-1.5 rounded-lg px-2.5 text-xs font-semibold">
+                                            <SelectValue/>
+                                        </SelectTrigger>
+                                        <SelectContent align="end">
+                                            <SelectItem value="sales">{t("sales.title")}</SelectItem>
+                                            <SelectItem value="profit">{t("profit.title")}</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                )}
+                            </div>
+                        }
                         className="h-full"
                     >
-                        {loading ? <Skeleton className="h-[180px] rounded-2xl"/> : <MonthlySalesChart points={months} emptyText={t("home.noSales")}/>}
+                        {chartLoading ? <Skeleton className="h-[180px] rounded-2xl"/> : (
+                            <MonthlySalesChart
+                                points={activeMonths}
+                                emptyText={chartMetric === "profit" ? t("home.noProfit") : t("home.noSales")}
+                            />
+                        )}
                     </Card>
                 </FadeInItem>
             </div>
 
-            {/* Orders */}
-            <FadeInItem index={8}>
-                <SectionLabel action={
-                    <Link href={pendingList.length ? "/orders?filter=deliver" : "/orders"} className="text-[15px] font-medium text-blue-600 dark:text-blue-400">
-                        {t("home.seeAll")}
-                    </Link>
-                }>
-                    {pendingList.length ? t("home.deliverList") : t("home.recent")}
-                </SectionLabel>
-                {orders.isError ? (
-                    <InsetList><p className="px-4 py-6 text-center text-[15px] text-red-600">{t("home.loadError")}</p></InsetList>
-                ) : loading ? (
-                    <Skeleton className="h-56 rounded-[22px]"/>
-                ) : rows.length === 0 ? (
-                    <InsetList><p className="px-4 py-6 text-center text-[15px] text-muted-foreground">{t("orders.empty")}</p></InsetList>
-                ) : (
-                    <InsetList>
-                        {rows.map((o) => (
-                            <ListRow
-                                key={o.id}
-                                href={`/orders/${o.id}`}
-                                title={o.customer_name}
-                                subtitle={
-                                    <span className="flex items-center gap-1.5">
-                                        <Dot tone={orderTone(o)}/>
-                                        <span className="truncate">{statusWord(o)} · {formatDate(o.created_at, lang)}</span>
-                                    </span>
-                                }
-                                value={formatRupees(o.total_amount)}
-                                valueCaption={Number(o.balance_due) > 0 && normStatus(o.order_status) !== "CANCELLED"
-                                    ? t("orders.due", {amount: formatRupees(o.balance_due)}) : null}
-                            />
-                        ))}
-                    </InsetList>
-                )}
-            </FadeInItem>
+            {/* Waiting for delivery */}
+            {pendingList.length > 0 && (
+                <DashboardOrdersSection
+                    title={t("home.deliverList")}
+                    href="/orders?filter=deliver"
+                    items={pendingList.slice(0, 6)}
+                    loading={loading}
+                    isError={orders.isError}
+                    lang={lang}
+                    index={8}
+                />
+            )}
+
+            {/* Latest 5 created orders */}
+            <DashboardOrdersSection
+                title={t("home.recent")}
+                href="/orders"
+                items={recentList}
+                loading={loading}
+                isError={orders.isError}
+                lang={lang}
+                index={9}
+            />
         </div>
     );
 }

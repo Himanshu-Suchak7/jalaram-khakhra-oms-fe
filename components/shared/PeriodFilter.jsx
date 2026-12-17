@@ -90,9 +90,9 @@ export default function PeriodFilter({
                     onPeriodChange(next);
                     if (next === "custom") setOpen(true);
                 }}
-                className="sm:max-w-lg"
+                className="w-full sm:max-w-lg"
             >
-                <TabsList className="grid h-12 w-full grid-cols-4 rounded-2xl p-1">
+                <TabsList className="flex h-12 w-full items-center justify-start gap-1 overflow-x-auto rounded-2xl p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                     {PERIOD_OPTIONS.map((p) => (
                         <TabsTrigger
                             key={p.key}
@@ -100,9 +100,9 @@ export default function PeriodFilter({
                             onClick={() => {
                                 if (p.key === "custom") setOpen(true);
                             }}
-                            className="h-10 rounded-xl px-2 text-[14px] font-semibold sm:text-[15px]"
+                            className="h-10 shrink-0 flex-none whitespace-nowrap rounded-xl px-3.5 text-[14px] font-semibold sm:text-[15px]"
                         >
-                            <span className="truncate">{t(p.label)}</span>
+                            {t(p.label)}
                         </TabsTrigger>
                     ))}
                 </TabsList>
