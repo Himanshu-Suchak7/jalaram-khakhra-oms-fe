@@ -544,11 +544,14 @@ export default function SuperAdminPage() {
                                 No members assigned yet.
                             </p>
                         ) : (
-                            members.map((m) => (
+                            members.map((m) => {
+                                const isMemberActive = Boolean(m.is_active && m.user_is_active !== false);
+                                const statusLabel = m.user_is_active === false ? "Globally inactive" : m.is_active ? "Active" : "Inactive";
+                                return (
                                 <div key={m.membership_id} className="flex items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-muted/30 p-3 text-sm dark:border-white/10">
                                     <div className="min-w-0">
                                         <p className="truncate font-semibold">{m.name}</p>
-                                        <p className="text-xs text-muted-foreground">{m.phone_number} · {m.is_active ? "Active" : "Inactive"}</p>
+                                        <p className="text-xs text-muted-foreground">{m.phone_number} · {statusLabel}</p>
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <Select
@@ -563,7 +566,7 @@ export default function SuperAdminPage() {
                                                 <SelectItem value="user">User</SelectItem>
                                             </SelectContent>
                                         </Select>
-                                        {m.is_active ? (
+                                        {isMemberActive ? (
                                             <Button
                                                 type="button"
                                                 variant="ghost"
@@ -581,12 +584,13 @@ export default function SuperAdminPage() {
                                                 className="h-9 rounded-xl text-xs font-semibold text-blue-600 hover:bg-blue-50"
                                                 onClick={() => updateMemberMut.mutate({userId: m.user_id, patch: {is_active: true}})}
                                             >
-                                                Restore
+                                                {m.user_is_active === false ? "Activate" : "Restore"}
                                             </Button>
                                         )}
                                     </div>
                                 </div>
-                            ))
+                                );
+                            })
                         )}
                     </div>
 
