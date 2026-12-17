@@ -337,7 +337,7 @@ export default function OrderPage({params}) {
                                         {t("delivery.itemDeliveredLine", {
                                             delivered: formatKg(item.delivered_kg),
                                             left: formatKg(item.remaining_kg ?? Math.max(0, Number(item.quantity_kg) - Number(item.delivered_kg))),
-                                            unit: t("common.kg", {unit: item.unit}),
+                                            unit: item.unit,
                                         })}
                                     </p>
                                 )}

@@ -16,7 +16,7 @@ export default function ResponsiveModal({open, onOpenChange, title, description,
 
     if (isPhone) {
         return (
-            <Drawer open={open} onOpenChange={onOpenChange}>
+            <Drawer open={open} onOpenChange={onOpenChange} repositionInputs={false}>
                 <DrawerContent className="max-h-[92dvh]">
                     <DrawerHeader className="px-4 pb-2 pt-3 text-left">
                         <DrawerTitle className="text-xl font-bold">{title}</DrawerTitle>

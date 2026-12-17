@@ -148,11 +148,11 @@ export default function DeliverySheet({open, onOpenChange, order}) {
                                                         ordered: formatKg(item.ordered),
                                                         delivered: formatKg(item.delivered),
                                                         left: formatKg(item.remaining),
-                                                        unit: t("common.kg", {unit: item.unit}),
+                                                        unit: item.unit,
                                                     })
                                                     : t("delivery.itemLeft", {
                                                         left: formatKg(item.remaining),
-                                                        unit: t("common.kg", {unit: item.unit}),
+                                                        unit: item.unit,
                                                     })}
                                             </p>
                                         </div>
@@ -197,7 +197,7 @@ export default function DeliverySheet({open, onOpenChange, order}) {
                                         <p className="text-sm font-semibold text-red-600 dark:text-red-400">
                                             {t("delivery.tooMuch", {
                                                 max: formatKg(item.remaining),
-                                                unit: t("common.kg", {unit: item.unit}),
+                                                unit: item.unit,
                                             })}
                                         </p>
                                     )}
