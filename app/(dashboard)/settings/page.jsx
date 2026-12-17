@@ -210,17 +210,27 @@ export default function Settings() {
     }
 
     return (
-        <>
-            <div className={'space-y-2'}>
-                <h1 className={'text-4xl font-bold'}>{t("settings.title")}</h1>
-                <p className={'text-gray-400 text-lg'}>{t("settings.subtitle")}</p>
+        <div className="space-y-6">
+            <div className="space-y-2">
+                <h1 className="text-4xl font-bold">{t("settings.title")}</h1>
+                <p className="text-lg text-muted-foreground">{t("settings.subtitle")}</p>
             </div>
             {isAdmin && <WhatsAppConnect/>}
             <div>
-                <Tabs defaultValue={isAdmin ? 'business-info' : 'personal-info'}>
-                    <TabsList className={'w-full grid grid-cols-2'}>
-                        <TabsTrigger value={'business-info'} className={'cursor-pointer w-full'}>{t("settings.business")}</TabsTrigger>
-                        <TabsTrigger value={'personal-info'} className={'cursor-pointer w-full'}>{t("settings.personal")}</TabsTrigger>
+                <Tabs defaultValue={isAdmin ? 'business-info' : 'personal-info'} className="space-y-4">
+                    <TabsList className="grid h-12 w-full grid-cols-2 rounded-2xl bg-muted/80 p-1">
+                        <TabsTrigger
+                            value="business-info"
+                            className="h-full w-full cursor-pointer rounded-xl text-sm font-semibold transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-blue-600 dark:data-[state=active]:text-white"
+                        >
+                            {t("settings.business")}
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="personal-info"
+                            className="h-full w-full cursor-pointer rounded-xl text-sm font-semibold transition-all data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm dark:data-[state=active]:bg-blue-600 dark:data-[state=active]:text-white"
+                        >
+                            {t("settings.personal")}
+                        </TabsTrigger>
                     </TabsList>
                     <TabsContent value={'business-info'}>
                         <Card>
@@ -383,6 +393,6 @@ export default function Settings() {
                     </TabsContent>
                 </Tabs>
             </div>
-        </>
+        </div>
     )
 }
