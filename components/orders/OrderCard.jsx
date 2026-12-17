@@ -6,7 +6,7 @@ import StatusBadge from "@/components/shared/StatusBadge";
 import {Button} from "@/components/ui/button";
 import {useLanguage, useT} from "@/lib/i18n";
 import {formatDate, normStatus} from "@/lib/format";
-import {formatRupees} from "@/lib/stock";
+import {formatKg, formatRupees} from "@/lib/stock";
 
 /**
  * One order in a list. Tap the card to open the order (which is also the bill).
@@ -20,7 +20,7 @@ export default function OrderCard({order, onDeliver, onReceive, showCustomer = t
     const orderStatus = normStatus(order.order_status);
     const paymentStatus = normStatus(order.payment_status);
     const due = Number(order.balance_due || 0);
-    const canDeliver = orderStatus === "PENDING" && onDeliver;
+    const canDeliver = ["PENDING", "PARTIAL"].includes(orderStatus) && onDeliver;
     const canReceive = orderStatus !== "CANCELLED" && due > 0 && onReceive;
     const cancelled = orderStatus === "CANCELLED";
 
@@ -43,6 +43,14 @@ export default function OrderCard({order, onDeliver, onReceive, showCustomer = t
                     </p>
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         <StatusBadge status={orderStatus} type="order"/>
+                        {orderStatus === "PARTIAL" && Number(order.total_kg) > 0 && (
+                            <span className="text-sm font-semibold tabular-nums text-sky-700 dark:text-sky-400">
+                                {t("orders.partDeliveredProgress", {
+                                    delivered: formatKg(order.delivered_kg || 0),
+                                    total: formatKg(order.total_kg),
+                                })}
+                            </span>
+                        )}
                         {!cancelled && <StatusBadge status={paymentStatus} type="payment"/>}
                         {!cancelled && due > 0 && paymentStatus === "PARTIAL" && (
                             <span className="text-sm font-bold text-red-600 dark:text-red-400">
@@ -62,7 +70,7 @@ export default function OrderCard({order, onDeliver, onReceive, showCustomer = t
                             onClick={() => onDeliver(order)}
                             className="h-11 rounded-xl border-2 text-base font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
                         >
-                            <Check className="h-5 w-5 stroke-[2.5]"/> {t("orders.markDelivered")}
+                            <Check className="h-5 w-5 stroke-[2.5]"/> {orderStatus === "PARTIAL" ? t("orders.deliverMore") : t("orders.markDelivered")}
                         </Button>
                     )}
                     {canReceive && (

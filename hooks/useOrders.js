@@ -1,8 +1,8 @@
 import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
 import {toast} from "sonner";
 import {
-    deleteOrder, deletePayment, getInvoiceData, getOrderDetails, getOrders,
-    recordPayment, updateOrderStatus,
+    deleteDelivery, deleteOrder, deletePayment, getInvoiceData, getOrderDetails, getOrders,
+    recordDelivery, recordPayment, updateOrderStatus,
 } from "@/lib/orders";
 import {createCustomer, deleteCustomer, getCustomer, getCustomers, updateCustomer} from "@/lib/customer";
 import {useT} from "@/lib/i18n";
@@ -117,6 +117,31 @@ export function useDeletePayment() {
     return useMutation({
         mutationFn: ({orderId, paymentId}) => deletePayment(orderId, paymentId),
         onSuccess: () => { haptic("success"); toast.success(t("payment.removedToast")); },
+        onError: fail,
+        onSettled: (_d, _e, {orderId}) => refresh(orderId),
+    });
+}
+
+export function useRecordDelivery() {
+    const t = useT();
+    const refresh = useRefreshAll();
+    return useMutation({
+        mutationFn: ({orderId, items, note}) => recordDelivery(orderId, {items, note}),
+        onSuccess: (data) => {
+            haptic("success");
+            toast.success(data?.order_status === "FULFILLED" ? t("delivery.toastFull") : t("delivery.toastPartial"));
+        },
+        onError: fail,
+        onSettled: (_d, _e, {orderId}) => refresh(orderId),
+    });
+}
+
+export function useDeleteDelivery() {
+    const t = useT();
+    const refresh = useRefreshAll();
+    return useMutation({
+        mutationFn: ({orderId, deliveryId}) => deleteDelivery(orderId, deliveryId),
+        onSuccess: () => { haptic("success"); toast.success(t("delivery.removedToast")); },
         onError: fail,
         onSettled: (_d, _e, {orderId}) => refresh(orderId),
     });

@@ -31,6 +31,7 @@ function editModeFor(order) {
     const os = normStatus(order.order_status);
     if (os === "CANCELLED") return "none";
     if (os === "FULFILLED") return "notes_only"; // bill issued at delivery: frozen
+    if (os === "PARTIAL") return "limited"; // some items already delivered: lock items/customer
     if (Number(order.amount_paid || 0) > 0) return "limited";
     return "full";
 }

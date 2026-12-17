@@ -2,54 +2,35 @@
 
 import {useMemo, useState} from "react";
 import {useQuery} from "@tanstack/react-query";
+import {Button} from "@/components/ui/button";
 import {Skeleton} from "@/components/ui/skeleton";
-import {AnimatedNumber, FadeInItem, motion} from "@/components/motion";
+import {AnimatedNumber, FadeInItem} from "@/components/motion";
 import {Dot, HeroCard, InsetList, ListRow, SectionLabel} from "@/components/premium";
+import PeriodFilter, {getPeriodDates, monthStartIstIso, todayIstIso} from "@/components/shared/PeriodFilter";
 import {useAuth} from "@/lib/auth-context";
 import {useLanguage, useT} from "@/lib/i18n";
 import {formatDate, normStatus} from "@/lib/format";
 import {formatKg, formatRupees} from "@/lib/stock";
 import {getProfitOrders, getProfitProducts, getProfitSummary} from "@/lib/profit";
-import {haptic} from "@/lib/haptics";
-import {cn} from "@/lib/utils";
 
-const PERIODS = [
-    {key: "today", field: "today_profit", label: "profit.period.today"},
-    {key: "month", field: "month_profit", label: "profit.period.month"},
-    {key: "all", field: "total_profit", label: "profit.period.all"},
-];
+const PERIOD_FIELDS = {
+    today: {profit: "today_profit", fulfilled: "fulfilled_orders_today", realized: "realized_orders_today"},
+    month: {profit: "month_profit", fulfilled: "fulfilled_orders_month", realized: "realized_orders_month"},
+    all: {profit: "total_profit", fulfilled: "fulfilled_orders_total", realized: "realized_orders_total"},
+    custom: {profit: "range_profit", fulfilled: "fulfilled_orders_range", realized: "realized_orders_range"},
+};
 const PREVIEW = 6;
 
 const PAY_TONE = {PAID: "green", PARTIAL: "amber", UNPAID: "red"};
-
-function PeriodSwitch({value, onChange}) {
-    const t = useT();
-    return (
-        <div role="tablist" className="glass grid grid-cols-3 gap-1 rounded-2xl p-1 sm:max-w-md">
-            {PERIODS.map((p) => (
-                <button key={p.key} type="button" role="tab" aria-selected={value === p.key}
-                        onClick={() => { if (value !== p.key) haptic("select"); onChange(p.key); }}
-                        className={cn("relative h-11 rounded-xl text-[15px] font-semibold transition-colors",
-                            value === p.key ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-                    {value === p.key && (
-                        <motion.span layoutId="profit-period" className="glass-lens absolute inset-0 rounded-xl"
-                                     transition={{type: "spring", stiffness: 420, damping: 28}}/>
-                    )}
-                    <span className="relative">{t(p.label)}</span>
-                </button>
-            ))}
-        </div>
-    );
-}
 
 function MoreButton({total, open, onToggle}) {
     const t = useT();
     if (total <= PREVIEW) return null;
     return (
-        <button type="button" onClick={onToggle}
-                className="flex h-12 w-full items-center justify-center text-[15px] font-medium text-blue-600 dark:text-blue-400">
+        <Button type="button" variant="ghost" onClick={onToggle}
+                className="h-12 w-full rounded-none text-[15px] font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400">
             {open ? t("profit.showLess") : t("profit.showAll", {count: total})}
-        </button>
+        </Button>
     );
 }
 
@@ -59,12 +40,29 @@ export default function ProfitPage() {
     const {user} = useAuth();
     const isAdmin = user?.role === "admin";
     const [period, setPeriod] = useState("month");
+    const [fromDate, setFromDate] = useState(monthStartIstIso);
+    const [toDate, setToDate] = useState(todayIstIso);
     const [allProducts, setAllProducts] = useState(false);
     const [allOrders, setAllOrders] = useState(false);
 
-    const summaryQ = useQuery({queryKey: ["profit-summary"], queryFn: getProfitSummary, enabled: isAdmin});
-    const productsQ = useQuery({queryKey: ["profit-products"], queryFn: () => getProfitProducts(), enabled: isAdmin});
-    const ordersQ = useQuery({queryKey: ["profit-orders"], queryFn: () => getProfitOrders(), enabled: isAdmin});
+    const dateParams = useMemo(() => getPeriodDates(period, fromDate, toDate), [period, fromDate, toDate]);
+    const summaryParams = period === "custom" ? dateParams : {};
+
+    const summaryQ = useQuery({
+        queryKey: ["profit-summary", summaryParams],
+        queryFn: () => getProfitSummary(summaryParams),
+        enabled: isAdmin,
+    });
+    const productsQ = useQuery({
+        queryKey: ["profit-products", dateParams],
+        queryFn: () => getProfitProducts(dateParams),
+        enabled: isAdmin,
+    });
+    const ordersQ = useQuery({
+        queryKey: ["profit-orders", dateParams],
+        queryFn: () => getProfitOrders(dateParams),
+        enabled: isAdmin,
+    });
 
     const summary = summaryQ.data;
     const products = useMemo(() => productsQ.data?.items ?? [], [productsQ.data]);
@@ -78,9 +76,9 @@ export default function ProfitPage() {
         return <p className="py-20 text-center text-lg font-semibold text-red-600">{t("profit.loadError")}</p>;
     }
 
-    const field = PERIODS.find((p) => p.key === period).field;
-    const earned = Number(summary?.accrued?.[field] || 0);
-    const received = Number(summary?.realized?.[field] || 0);
+    const keys = PERIOD_FIELDS[period];
+    const earned = Number(summary?.accrued?.[keys.profit] || 0);
+    const received = Number(summary?.realized?.[keys.profit] || 0);
     const pendingProfit = Math.max(0, earned - received);
     const topProduct = products[0];
     const bestOrder = ordersByProfit[0];
@@ -91,7 +89,15 @@ export default function ProfitPage() {
         <div className="mx-auto max-w-5xl space-y-7">
             <FadeInItem className="space-y-4 pt-1">
                 <h1 className="text-[32px] font-semibold leading-tight tracking-tight lg:text-[40px]">{t("profit.title")}</h1>
-                <PeriodSwitch value={period} onChange={setPeriod}/>
+                <PeriodFilter
+                    period={period}
+                    onPeriodChange={setPeriod}
+                    fromDate={fromDate}
+                    toDate={toDate}
+                    onFromDateChange={setFromDate}
+                    onToDateChange={setToDate}
+                    layoutId="profit-period"
+                />
             </FadeInItem>
 
             <FadeInItem index={1}>
@@ -112,9 +118,12 @@ export default function ProfitPage() {
                             <p className="truncate text-[20px] font-semibold tabular-nums"><AnimatedNumber value={pendingProfit} format={formatRupees}/></p>
                         </div>
                     </div>
-                    {period === "month" && summary && (
+                    {summary && (
                         <p className="mt-3 text-[13px] text-muted-foreground">
-                            {t("profit.monthOrders", {delivered: summary.fulfilled_orders_month || 0, paid: summary.realized_orders_month || 0})}
+                            {t("profit.monthOrders", {
+                                delivered: summary[keys.fulfilled] || 0,
+                                paid: summary[keys.realized] || 0,
+                            })}
                         </p>
                     )}
                 </HeroCard>

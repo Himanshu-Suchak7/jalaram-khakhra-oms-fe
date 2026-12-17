@@ -37,7 +37,7 @@ function greetingKey(hour) {
 function orderTone(o) {
     const os = normStatus(o.order_status);
     if (os === "CANCELLED") return "gray";
-    if (os === "PENDING") return "amber";
+    if (os === "PENDING" || os === "PARTIAL") return "amber";
     return Number(o.balance_due) > 0 ? "red" : "green";
 }
 
@@ -73,7 +73,7 @@ export default function Home() {
         const by = (s) => list.filter((o) => normStatus(o.order_status) === s);
         const delivered = by("FULFILLED");
         return {
-            pending: by("PENDING").length,
+            pending: list.filter((o) => ["PENDING", "PARTIAL"].includes(normStatus(o.order_status))).length,
             delivered: delivered.length,
             cancelled: by("CANCELLED").length,
             revenue: delivered.reduce((s, o) => s + Number(o.total_amount || 0), 0),
@@ -111,7 +111,7 @@ export default function Home() {
 
     const now = new Date();
     const today = now.toLocaleDateString(locale, {weekday: "long", day: "numeric", month: "long"});
-    const pendingList = list.filter((o) => normStatus(o.order_status) === "PENDING");
+    const pendingList = list.filter((o) => ["PENDING", "PARTIAL"].includes(normStatus(o.order_status)));
     const rows = pendingList.length ? pendingList.slice(0, 6) : list.slice(0, 5);
     const statusWord = (o) => {
         const os = normStatus(o.order_status);

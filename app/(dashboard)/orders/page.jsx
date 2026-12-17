@@ -56,7 +56,7 @@ function OrdersTab() {
     const [filter, setFilter] = useState(() => (["deliver", "due"].includes(params.get("filter")) ? params.get("filter") : "all"));
     const qa = useOrderQuickActions();
 
-    const isToDeliver = (o) => normStatus(o.order_status) === "PENDING";
+    const isToDeliver = (o) => ["PENDING", "PARTIAL"].includes(normStatus(o.order_status));
     const isDue = (o) => normStatus(o.order_status) !== "CANCELLED" && Number(o.balance_due) > 0;
 
     const counts = useMemo(() => ({

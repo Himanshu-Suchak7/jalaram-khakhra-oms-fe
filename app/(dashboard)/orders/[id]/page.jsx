@@ -14,8 +14,9 @@ import {Skeleton} from "@/components/ui/skeleton";
 import StatusBadge from "@/components/shared/StatusBadge";
 import ConfirmationDialog from "@/components/shared/ConfirmationDialog";
 import PaymentSheet from "@/components/orders/PaymentSheet";
+import DeliverySheet from "@/components/orders/DeliverySheet";
 import {
-    useCancelOrder, useDeleteOrder, useDeletePayment, useInvoice, useMarkDelivered, useOrder,
+    useCancelOrder, useDeleteDelivery, useDeleteOrder, useDeletePayment, useInvoice, useOrder,
 } from "@/hooks/useOrders";
 import {fetchInvoicePdf} from "@/lib/orders";
 import {useAuth} from "@/lib/auth-context";
@@ -107,12 +108,13 @@ export default function OrderPage({params}) {
         // Only delivered orders have a real bill; pending ones make it on tap (no wasted renders).
         enabled: normStatus(data?.order?.order_status) === "FULFILLED",
     });
-    const markDelivered = useMarkDelivered();
     const cancelOrder = useCancelOrder();
     const deleteOrder = useDeleteOrder();
     const deletePayment = useDeletePayment();
+    const deleteDelivery = useDeleteDelivery();
 
-    const [confirm, setConfirm] = useState(null); // "deliver" | "cancel" | "delete" | {payment}
+    const [confirm, setConfirm] = useState(null); // "cancel" | "delete" | {payment} | {delivery}
+    const [deliverOpen, setDeliverOpen] = useState(false);
     const [payOpen, setPayOpen] = useState(false);
     const [sharing, setSharing] = useState(false);
     const [pdfFile, setPdfFile] = useState(null); // PDF waiting for a second tap (slow network on iPhone)
@@ -127,10 +129,12 @@ export default function OrderPage({params}) {
     const money = data.money || {};
     const items = data.items || [];
     const payments = data.payments || [];
+    const deliveries = data.deliveries || [];
     const customer = data.customer || {name: order.customer_name, phone: order.customer_phone_number, id: order.customer_id};
     const orderStatus = normStatus(order.order_status);
     const paymentStatus = normStatus(order.payment_status);
     const cancelled = orderStatus === "CANCELLED";
+    const canDeliver = ["PENDING", "PARTIAL"].includes(orderStatus);
     const due = Number(money.balance_due || 0);
     const paid = Number(money.amount_paid || 0);
     const summary = invoice?.summary;
@@ -232,10 +236,6 @@ export default function OrderPage({params}) {
     };
 
     const confirmProps = {
-        deliver: {
-            variant: "success", title: t("order.deliverTitle"), description: t("order.deliverText"),
-            confirmText: t("order.deliverConfirm"), onConfirm: () => markDelivered.mutate({orderId: id}),
-        },
         cancel: {
             variant: "danger", title: t("order.cancelTitle"), description: t("order.cancelText"),
             confirmText: t("order.cancelConfirm"), onConfirm: () => cancelOrder.mutate({orderId: id}),
@@ -252,6 +252,11 @@ export default function OrderPage({params}) {
             description: t("order.removePaymentText", {amount: formatRupees(confirm.payment.amount)}),
             confirmText: t("order.removePaymentConfirm"),
             onConfirm: () => deletePayment.mutate({orderId: id, paymentId: confirm.payment.id}),
+        } : confirm?.delivery ? {
+            variant: "danger", title: t("delivery.removeTitle"),
+            description: t("delivery.removeText"),
+            confirmText: t("delivery.removeConfirm"),
+            onConfirm: () => deleteDelivery.mutate({orderId: id, deliveryId: confirm.delivery.id}),
         } : null;
 
     return (
@@ -290,17 +295,17 @@ export default function OrderPage({params}) {
 
             {/* Main actions: what he does most */}
             <AnimatePresence initial={false}>
-            {!cancelled && (orderStatus === "PENDING" || due > 0) && (
+            {!cancelled && (canDeliver || due > 0) && (
                 <motion.div
                     key="main-actions"
                     layout
                     exit={{opacity: 0, height: 0, scale: 0.96, transition: {duration: 0.25}}}
-                    className={cn("grid gap-2", orderStatus === "PENDING" && due > 0 ? "grid-cols-1 min-[400px]:grid-cols-2" : "grid-cols-1")}
+                    className={cn("grid gap-2", canDeliver && due > 0 ? "grid-cols-1 min-[400px]:grid-cols-2" : "grid-cols-1")}
                 >
-                    {orderStatus === "PENDING" && (
-                        <Button onClick={() => setConfirm("deliver")}
+                    {canDeliver && (
+                        <Button onClick={() => setDeliverOpen(true)}
                                 className="h-14 rounded-xl bg-emerald-600 text-lg font-bold text-white hover:bg-emerald-700">
-                            <Check className="h-6 w-6 stroke-[2.5]"/> {t("order.markDelivered")}
+                            <Check className="h-6 w-6 stroke-[2.5]"/> {orderStatus === "PARTIAL" ? t("orders.deliverMore") : t("order.markDelivered")}
                         </Button>
                     )}
                     {due > 0 && (
@@ -327,6 +332,15 @@ export default function OrderPage({params}) {
                                 <p className="text-sm tabular-nums text-muted-foreground">
                                     {formatKg(item.quantity_kg)} {t("common.kg", {unit: item.unit})} × {formatRupees(item.price_per_kg)}
                                 </p>
+                                {orderStatus !== "FULFILLED" && Number(item.delivered_kg) > 0 && (
+                                    <p className="text-xs font-semibold tabular-nums text-sky-700 dark:text-sky-400">
+                                        {t("delivery.itemDeliveredLine", {
+                                            delivered: formatKg(item.delivered_kg),
+                                            left: formatKg(item.remaining_kg ?? Math.max(0, Number(item.quantity_kg) - Number(item.delivered_kg))),
+                                            unit: t("common.kg", {unit: item.unit}),
+                                        })}
+                                    </p>
+                                )}
                             </div>
                             <p className="shrink-0 text-base font-bold tabular-nums">{formatRupees(item.line_total)}</p>
                         </li>
@@ -364,6 +378,40 @@ export default function OrderPage({params}) {
                     )}
                 </div>
             </section>
+
+            {/* Deliveries made */}
+            {!cancelled && deliveries.length > 0 && (
+                <section className="rounded-2xl border bg-card">
+                    <h2 className="border-b px-4 py-3 text-lg font-bold">{t("delivery.historyTitle")}</h2>
+                    <ul className="divide-y">
+                        {deliveries.map((d, i) => (
+                            <FadeInItem as="li" index={i} key={d.id} className="flex items-start gap-3 px-4 py-3">
+                                <div className="min-w-0 flex-1 space-y-1">
+                                    <p className="text-sm font-semibold text-muted-foreground">
+                                        {formatDate(d.created_at, lang)}
+                                        {d.delivered_by_name ? ` · ${d.delivered_by_name}` : ""}
+                                        {d.note ? ` · ${d.note}` : ""}
+                                    </p>
+                                    <p className="text-base font-medium">
+                                        {(d.items || []).map((di) => `${di.product_name} (${formatKg(di.quantity_kg)} ${t("common.kg", {unit: di.unit})})`).join(", ")}
+                                    </p>
+                                </div>
+                                {isAdmin && orderStatus !== "FULFILLED" && (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => setConfirm({delivery: d})}
+                                        className="h-10 shrink-0 rounded-lg px-3 text-sm font-semibold text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-900/30"
+                                    >
+                                        {t("order.removePayment")}
+                                    </Button>
+                                )}
+                            </FadeInItem>
+                        ))}
+                    </ul>
+                </section>
+            )}
 
             {/* Payments received */}
             {!cancelled && (
@@ -449,6 +497,11 @@ export default function OrderPage({params}) {
                 )}
             </div>
 
+            <DeliverySheet
+                open={deliverOpen}
+                onOpenChange={setDeliverOpen}
+                order={{id, order_number: order.order_number, customer_name: customer.name, items}}
+            />
             <PaymentSheet
                 open={payOpen}
                 onOpenChange={setPayOpen}
